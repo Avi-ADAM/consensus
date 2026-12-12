@@ -43,7 +43,7 @@
 	import { isAuthor, permissionsFor } from '$lib/auth/permissions';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
-	import { agreementHref, loginHref, upgradeHref } from '$lib/links';
+	import { agreementHref, CONSENSUS_SITE, loginHref, upgradeHref } from '$lib/links';
 	import { ShareButtons } from '@1lev1/svelte-share';
 	import { _ } from 'svelte-i18n';
 	import { locale, t } from '$lib/i18n';
@@ -87,6 +87,29 @@
 	let topic = $derived(base.meta.topic);
 	let meta = $derived(data.loaded?.meta ?? null);
 	let shareable = $derived(!!meta?.shareToken && meta.visibility !== 'private');
+	// What a shared link unfurls as. The public host, never page.url (a preview
+	// host would land in somebody's WhatsApp); the language travels in the URL
+	// because the chat apps' crawlers send no cookie. The card image carries the
+	// positions count, so a grown discussion is a new URL and caches refresh.
+	let shareLang = $derived(((data as { locale?: string }).locale ?? 'he') as string);
+	let shareUrl = $derived(
+		meta
+			? `${CONSENSUS_SITE}/negotiation/${data.id}?token=${encodeURIComponent(meta.shareToken)}` +
+					(shareLang !== 'he' ? `&lang=${shareLang}` : '')
+			: ''
+	);
+	let shareImage = $derived(
+		meta
+			? `${CONSENSUS_SITE}/api/og/discussion/${data.id}.png?token=${encodeURIComponent(meta.shareToken)}` +
+					`&lang=${shareLang}&v=${opinions.length}`
+			: ''
+	);
+	let shareDesc = $derived(meta?.description || $_('discussion.introText'));
+	let whatsappHref = $derived(
+		`https://wa.me/?text=${encodeURIComponent(
+			`${$_('discussion.whatsappGroupText', { values: { topic } })}\n${shareUrl}&utm_source=whatsapp&utm_medium=share`
+		)}`
+	);
 	let showShare = $state(false);
 	let voted = new SvelteSet<string>();
 
@@ -557,7 +580,24 @@
 	}
 </script>
 
-<svelte:head><title>{$_('discussion.pageTitle', { values: { topic } })}</title></svelte:head>
+<svelte:head>
+	<title>{$_('discussion.pageTitle', { values: { topic } })}</title>
+	{#if shareable && meta}
+		<meta name="description" content={shareDesc} />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Consensus · 1lev1" />
+		<meta property="og:url" content={shareUrl} />
+		<meta property="og:title" content={topic} />
+		<meta property="og:description" content={shareDesc} />
+		<meta property="og:image" content={shareImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={topic} />
+		<meta name="twitter:description" content={shareDesc} />
+		<meta name="twitter:image" content={shareImage} />
+	{/if}
+</svelte:head>
 
 <main class="min-h-screen bg-[#09090f] px-4 py-8 text-white">
 	<div class="mx-auto max-w-3xl">
@@ -576,6 +616,22 @@
 				>
 					{$_('discussion.shareDiscussion')}
 				</button>
+				<!-- One tap to WhatsApp's own chat picker, the message written and the
+				     link last so WhatsApp draws the discussion's card. -->
+				<a
+					href={whatsappHref}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="ms-2 inline-flex items-center gap-1.5 rounded-lg border border-[#25d366]/40 px-3 py-1.5 text-sm text-[#25d366] hover:bg-[#25d366]/10"
+				>
+					<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
+						><path
+							fill="currentColor"
+							d="M20.5 3.5A11 11 0 0 0 3.2 16.8L2 22l5.3-1.4A11 11 0 1 0 20.5 3.5Zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-3.1.8.8-3-.2-.3A9 9 0 1 1 12 20.5Zm5-6.7c-.3-.1-1.6-.8-1.9-.9s-.4-.1-.6.1-.7.9-.9 1.1-.3.2-.6.1a7.4 7.4 0 0 1-3.6-3.2c-.3-.5.3-.4.8-1.5.1-.2 0-.3 0-.5l-.9-2c-.2-.5-.4-.5-.6-.5h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-1 2.3c0 1.4 1 2.7 1.1 2.9s2 3.1 4.9 4.3c1.8.8 2.5.8 3.4.7.6-.1 1.6-.7 1.9-1.3s.3-1.2.2-1.3-.3-.2-.6-.3Z"
+						/></svg
+					>
+					{$_('discussion.whatsappGroup')}
+				</a>
 				{#if showShare}
 					<div class="mt-3">
 						<ShareButtons
