@@ -218,6 +218,8 @@
     "synthesize": "✨ Propose middle formula",
     "synthesizing": "Generating middle formula…",
     "shareDiscussion": "🔗 Share discussion",
+    "whatsappGroup": "Send to a WhatsApp group",
+    "whatsappGroupText": "Join the discussion \"{topic}\" on Consensus. Everyone adds a view, and there is no \"no\" here:",
     "demoMode": "Demo mode — server is not connected, changes are not saved.",
     "charterNote": "You are participating as charter signatories. To edit in the future or from another browser —",
     "createAccount": "Create an account",
