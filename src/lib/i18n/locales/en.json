@@ -15,7 +15,8 @@
     "login": "Login",
     "join": "Join",
     "mainSite": "Main site",
-    "agreement": "The Agreement"
+    "agreement": "The Agreement",
+    "menu": "Menu"
   },
   "lang": {
     "he": "עברית",
@@ -123,7 +124,7 @@
     "agreement": {
       "tag": "The foundation",
       "title": "Agree on the agreement — everything else opens up",
-      "body": "You do not need an account to take part. Signing the agreement is enough: to act by consent, in freedom and without coercion. Whoever signs it gets this platform as a way to settle disagreements — by agreement.",
+      "body": "You do not need an account to take part in an existing discussion. Signing the agreement is enough: to act by consent, in freedom and without coercion. Whoever signs it gets this platform as a way to settle disagreements — by agreement.",
       "point1": "One signature on the agreement site identifies you here",
       "point2": "Signatories propose opinions, argue and vote",
       "point3": "A full 1💗1 account adds opening discussions and a lasting identity on every browser",
@@ -145,7 +146,7 @@
   },
   "new": {
     "title": "New Discussion",
-    "locked": "Creating a discussion is open to registered users only.",
+    "locked": "Opening a new discussion takes a full 1💗1 account. You can join an existing discussion without one.",
     "lockedCta": "Log in",
     "intro": "Define the topic and your position. Participants will add more positions, and AI will break each position into clauses by shared aspects.",
     "topicLabel": "Discussion topic",
@@ -173,7 +174,9 @@
     "submitting": "Creating…",
     "errorCreate": "Failed to create discussion. Make sure the server is connected and try again.",
     "errorGeneric": "Error creating discussion. Make sure the server is connected and try again.",
-    "badge": "✦ New Discussion"
+    "badge": "✦ New Discussion",
+    "lockedJoin": "Want to take part first?",
+    "lockedBrowse": "See the open discussions on the map"
   },
   "bridge": {
     "title": "Negotiation Bridge",

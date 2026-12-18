@@ -1,6 +1,7 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { GROQ_API_KEY } from '$env/static/private';
 import { groqModelParams } from '$lib/server/groq';
+import { guardAiRequest } from '$lib/server/aiGuard';
 
 const GROQ_API = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -46,7 +47,11 @@ async function callGroq(system: string, user: string): Promise<Record<string, un
  * side on that issue, sometimes a genuine blend. Returns a draft proposal plus
  * a rationale. Degrades gracefully (available:false) without a key.
  */
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async (event) => {
+	const { request } = event;
+	const refused = guardAiRequest(event);
+	if (refused) return refused;
+
 	if (!GROQ_API_KEY) {
 		return json({ available: false, reason: 'no_key' });
 	}

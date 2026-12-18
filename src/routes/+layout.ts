@@ -20,7 +20,11 @@ export const load: LayoutLoad = async ({ data, url }) => {
 		setupI18n(locale);
 		initialized = true;
 	}
-	await waitLocale();
+	// On the server, init runs once per process, so its initial locale is
+	// whichever request came first. Load this request's dictionary here; the
+	// root +layout.svelte then switches to it at the start of the render, which
+	// is synchronous, so concurrent requests cannot swap languages mid-page.
+	await waitLocale(browser ? undefined : locale);
 	// Re-expose the server layout data (user, locale): when both +layout.server.ts
 	// and +layout.ts exist, only what this universal load returns reaches the pages.
 	return { ...data };

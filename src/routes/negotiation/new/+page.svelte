@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { loginHref } from '$lib/links';
+	import { loginHref, upgradeHref } from '$lib/links';
 	import PlacePicker from '$lib/discussion/PlacePicker.svelte';
 	import { createDiscussion, type OpinionInput } from '$lib/discussion/api';
 	import { decomposeAndPersist } from '$lib/discussion/decompose';
@@ -128,11 +128,28 @@
 		</header>
 
 		{#if !canCreate}
+			<!-- Opening a discussion needs a full account; joining one does not.
+			     Give a visitor who lands here every way forward, not a dead end. -->
 			<div
-				class="mt-6 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-5 text-center text-sm text-amber-100"
+				class="mt-6 rounded-2xl border border-violet-400/30 bg-violet-500/10 p-6 text-center text-white"
 			>
-				{t('new.locked')}
-				<a class="underline" href={loginHref(page.url.href)}>{t('new.lockedCta')}</a>
+				<p class="text-base">{t('new.locked')}</p>
+				<div class="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+					<a
+						class="w-full rounded-full bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-violet-500 sm:w-auto"
+						href={upgradeHref()}>{t('discussion.createAccount')}</a
+					>
+					<a
+						class="w-full rounded-full border border-white/20 px-6 py-3 text-sm text-white/85 transition hover:border-violet-400 sm:w-auto"
+						href={loginHref(page.url.href)}>{t('auth.haveAccount')}</a
+					>
+				</div>
+				<p class="mt-4 text-sm text-white/60">
+					{t('new.lockedJoin')}
+					<a class="underline hover:text-white" href={resolve('/negotiation/local')}
+						>{t('new.lockedBrowse')}</a
+					>
+				</p>
 			</div>
 		{:else}
 			<p class="mx-auto mt-3 max-w-md text-center text-sm text-white/60">{t('new.intro')}</p>

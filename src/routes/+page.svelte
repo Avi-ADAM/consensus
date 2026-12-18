@@ -11,6 +11,8 @@
 	let { data } = $props();
 
 	let heroVisible = $state(false);
+	// On narrow screens the nav links fold behind a menu button.
+	let menuOpen = $state(false);
 
 	const featureKeys = ['ai', 'rounds', 'rtl', 'realtime', 'disputeMap', 'privacy'];
 	const featureIcons = ['🧠', '🔄', '🌍', '⚡', '🗺️', '🔒'];
@@ -127,8 +129,31 @@
           <a href={AGREEMENT_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.agreement')}</a>
           <a href={MAIN_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.mainSite')}</a>
           <UserMenu user={data.user} />
+          <button
+            type="button"
+            class="menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="home-mobile-menu"
+            aria-label={$_('nav.menu')}
+            onclick={() => (menuOpen = !menuOpen)}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              {#if menuOpen}
+                <path d="M6 6l12 12M18 6L6 18" />
+              {:else}
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              {/if}
+            </svg>
+          </button>
         </div>
       </div>
+      {#if menuOpen}
+        <div id="home-mobile-menu" class="mobile-menu">
+          <a href="/negotiation/local" onclick={() => (menuOpen = false)}>{$_('nav.map')}</a>
+          <a href={AGREEMENT_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.agreement')}</a>
+          <a href={MAIN_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.mainSite')}</a>
+        </div>
+      {/if}
     </nav>
 
     <div class="hero-content">
@@ -455,6 +480,41 @@
   }
 
   .nav-links a:hover { color: #f0f0f8; }
+
+  .menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #c4c4e0;
+    cursor: pointer;
+  }
+
+  .mobile-menu {
+    display: none;
+    flex-direction: column;
+    margin: 0.75rem 1rem 0;
+    padding: 0.5rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(13, 13, 24, 0.96);
+    backdrop-filter: blur(12px);
+  }
+
+  .mobile-menu a {
+    padding: 0.75rem 1rem;
+    border-radius: 0.6rem;
+    color: #d0d0ea;
+    text-decoration: none;
+    font-family: 'Sora', sans-serif;
+    font-size: 1rem;
+  }
+
+  .mobile-menu a:hover { background: rgba(255, 255, 255, 0.06); }
 
   /* HERO CONTENT */
   .hero-content {
@@ -1160,8 +1220,10 @@
     .steps { grid-template-columns: 1fr; }
     .hero-stats { flex-wrap: wrap; gap: 1rem; }
     .stat-divider { display: none; }
-    /* Keep only the account controls (UserMenu) on narrow screens. */
+    /* Narrow screens keep the account controls and fold the links behind the menu button. */
     .nav-links > a { display: none; }
+    .menu-toggle { display: inline-flex; }
+    .mobile-menu { display: flex; }
     .nav-inner { padding: 0 1rem; gap: 0.75rem; }
     .nav-links { gap: 0.6rem; }
     .cta-actions { flex-direction: column; align-items: center; }
