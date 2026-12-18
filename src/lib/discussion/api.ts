@@ -66,6 +66,12 @@ export interface ProposeInput {
 	kind: OpinionKind;
 	relativePlacement: Record<string, unknown>;
 	selfPlacement?: number;
+	/**
+	 * The discussion's invite token, when the visitor came through the invite
+	 * link. The main server asks for it before someone's first opinion in a
+	 * private discussion, and never stores it on the opinion.
+	 */
+	inviteToken?: string;
 }
 
 export interface DiscussionSummary {
@@ -261,7 +267,8 @@ export async function createDiscussion(
 				order: i + 1,
 				kind: 'opinion',
 				relativePlacement: {},
-				selfPlacement: seed.selfPlacement
+				selfPlacement: seed.selfPlacement,
+				inviteToken: shareToken
 			},
 			fetch
 		);
