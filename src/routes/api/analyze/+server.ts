@@ -1,6 +1,7 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { GROQ_API_KEY } from '$env/static/private';
 import { groqModelParams } from '$lib/server/groq';
+import { guardAiRequest } from '$lib/server/aiGuard';
 
 const GROQ_API = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -51,7 +52,11 @@ async function callGroq(system: string, user: string): Promise<Record<string, un
  * Degrades gracefully (200 with available:false) when no GROQ_API_KEY is set or
  * the upstream call fails, so the discussion UI keeps working without AI.
  */
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async (event) => {
+	const { request } = event;
+	const refused = guardAiRequest(event);
+	if (refused) return refused;
+
 	if (!GROQ_API_KEY) {
 		return json({ available: false, reason: 'no_key' });
 	}

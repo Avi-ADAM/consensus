@@ -1,6 +1,7 @@
 import { error, type RequestHandler } from '@sveltejs/kit';
 import { MAIN_APP_URL, PROXY_SHARED_SECRET } from '$env/static/private';
 import { authorizeSend } from '$lib/server/sendPolicy';
+import { redactRead, REDACTED_READS } from '$lib/server/redact';
 
 /** Creates that record who wrote them. */
 const AUTHORED_QIDS: ReadonlySet<string> = new Set([
@@ -90,7 +91,16 @@ export const POST: RequestHandler = async ({ request, fetch, locals }) => {
 		body: JSON.stringify({ ...body, isSer: decision.useService, data: { queId, arg } })
 	});
 
-	const text = await upstream.text();
+	let text = await upstream.text();
+	if (upstream.ok && REDACTED_READS.has(queId)) {
+		// The gateway returns every participant's email (and a private
+		// discussion's share token) to any caller; trim the answer here.
+		try {
+			text = JSON.stringify(redactRead(queId, JSON.parse(text), locals.user.email));
+		} catch {
+			// Not JSON: pass it through untouched.
+		}
+	}
 	return new Response(text, {
 		status: upstream.status,
 		headers: {
