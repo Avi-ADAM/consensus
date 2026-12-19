@@ -367,7 +367,13 @@ export async function requestSynthesis(
  * location. Returns the new position id, or null on failure.
  */
 export async function persistSynthesis(
-	input: { negotiationId: string; order: number; draft: SynthesisDraft; existingIssues: Issue[] },
+	input: {
+		negotiationId: string;
+		order: number;
+		draft: SynthesisDraft;
+		existingIssues: Issue[];
+		inviteToken?: string;
+	},
 	fetch: FetchLike = globalThis.fetch
 ): Promise<string | null> {
 	const positionId = await createPosition(
@@ -378,7 +384,8 @@ export async function persistSynthesis(
 			location: 50,
 			order: input.order,
 			kind: 'proposed_solution',
-			relativePlacement: {}
+			relativePlacement: {},
+			inviteToken: input.inviteToken
 		},
 		fetch
 	).catch(() => null);

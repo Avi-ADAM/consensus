@@ -18,6 +18,7 @@
 		listClauses,
 		listIssues,
 		loadDiscussion,
+		loadDiscussionByToken,
 		supportArgument,
 		supportPosition,
 		updateClause,
@@ -49,6 +50,11 @@
 	import { locale, t } from '$lib/i18n';
 
 	let { data } = $props();
+
+	// Set when the visitor came through the invite link. A private discussion
+	// is read by its number only by the people in it, so someone who has not
+	// posted yet keeps reading (and posts a first opinion) through the link.
+	let inviteToken = $derived(page.url.searchParams.get('token') ?? undefined);
 
 	let perms = $derived(permissionsFor(data.user.type));
 	let live = $derived(data.loaded !== null);
@@ -174,7 +180,9 @@
 	}
 
 	async function refresh(): Promise<Opinion[] | null> {
-		const fresh = await loadDiscussion(data.id);
+		const fresh = inviteToken
+			? await loadDiscussionByToken(inviteToken)
+			: await loadDiscussion(data.id);
 		if (fresh) localOpinions = fresh.opinions;
 		await loadClauseData();
 		return fresh?.opinions ?? null;
@@ -238,7 +246,8 @@
 				negotiationId: data.id,
 				order: opinions.length + 1,
 				draft: synthDraft,
-				existingIssues: issues
+				existingIssues: issues,
+				inviteToken
 			});
 			synthDraft = null;
 			await refresh();
@@ -357,7 +366,8 @@
 				order: opinions.length + 1,
 				kind: 'proposed_solution',
 				relativePlacement,
-				selfPlacement: Math.round(location)
+				selfPlacement: Math.round(location),
+				inviteToken
 			});
 			if (!posId) {
 				submitError = t('discussion.submitError');
