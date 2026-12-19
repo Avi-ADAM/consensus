@@ -8,6 +8,13 @@
 
 	let { children, data } = $props();
 
+	// SSR: svelte-i18n keeps one locale store for the whole server process, so
+	// set this request's language before anything renders (+layout.ts already
+	// loaded its dictionary). Without this a ?lang=en link was rendered in the
+	// first locale the process saw and only switched in the browser, so
+	// crawlers, link previews and {@html} strings stayed in Hebrew.
+	if (!browser && data.locale) locale.set(data.locale);
+
 	// The home page carries its own hero nav; every other page gets the header.
 	let showHeader = $derived(page.route.id !== '/' && page.route.id !== null);
 
@@ -58,7 +65,8 @@
 			onclick={() => setLocale(loc)}
 			aria-label={langLabels[loc]}
 		>
-			{langLabels[loc]}
+			<span class="lang-full">{langLabels[loc]}</span>
+			<span class="lang-short" aria-hidden="true">{loc.toUpperCase()}</span>
 		</button>
 	{/each}
 </div>
@@ -103,5 +111,32 @@
 		background: #7c3aed;
 		color: #fff;
 		font-weight: 600;
+	}
+
+	.lang-short {
+		display: none;
+	}
+
+	/* On a phone the full names cover the page content: show short codes. */
+	@media (max-width: 640px) {
+		.lang-switcher {
+			bottom: 0.75rem;
+			left: 0.75rem;
+			gap: 0.15rem;
+			padding: 0.2rem 0.3rem;
+		}
+
+		.lang-btn {
+			font-size: 0.7rem;
+			padding: 0.2rem 0.45rem;
+		}
+
+		.lang-full {
+			display: none;
+		}
+
+		.lang-short {
+			display: inline;
+		}
 	}
 </style>

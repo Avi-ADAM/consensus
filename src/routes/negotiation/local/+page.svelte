@@ -15,6 +15,8 @@
 	let selectedPlaceId = $state<string | null>(null);
 	let discussions = $state<DiscussionSummary[]>([]);
 	let loading = $state(false);
+	/** True until the list of places has loaded, so the page shows "loading", not "unavailable". */
+	let placesLoading = $state(true);
 
 	let filteredPlaces = $derived(
 		query.trim()
@@ -44,7 +46,9 @@
 				? Promise.resolve({ placeIds: [] as string[] })
 				: getJson<{ placeIds?: string[] }>('/api/my-places', {})
 		]);
-		places = all.places ?? [];
+		// Alphabetical, so a country is easy to find in the list.
+		places = [...(all.places ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+		placesLoading = false;
 		myPlaceIds = mine.placeIds ?? [];
 		// Open on the visitor's own country rather than on an empty page.
 		if (!selectedPlaceId && myPlaces.length > 0) selectPlace(myPlaces[0].id);
@@ -80,7 +84,9 @@
 		</div>
 		<p class="mt-2 text-sm text-white/60">{$_('local.intro')}</p>
 
-		{#if places.length === 0}
+		{#if placesLoading}
+			<p class="mt-6 text-sm text-white/50" aria-live="polite">{$_('local.loading')}</p>
+		{:else if places.length === 0}
 			<p class="mt-6 text-sm text-white/50">{$_('local.noPlaces')}</p>
 		{:else}
 			{#if myPlaces.length > 0}
