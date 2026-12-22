@@ -18,22 +18,50 @@ const GUEST_ALLOWED: ReadonlySet<string> = new Set([
 	'39GetNegotiation',
 	'GetNegotiationByToken',
 	'ListLocalNegotiations',
-	'ListArguments'
+	'ListArguments',
+	'ListIssues',
+	'ListClauses'
 ]);
 
 /**
  * Operations a charter (agreement) user may trigger, on top of guest reads:
  * propose a solution (create position), support/vote, and add/support arguments
- * (pros & cons). Notably excludes 40CreateNegotiation — charter users cannot
- * create discussions.
+ * (pros & cons), and break their opinion into clauses. Notably excludes
+ * 40CreateNegotiation — charter users cannot create discussions — and
+ * UpdateClause: the signature cookie is not signed, so it is not enough proof
+ * to change what someone already wrote.
  */
 const CHARTER_ALLOWED: ReadonlySet<string> = new Set([
 	...GUEST_ALLOWED,
 	'41CreatePosition',
 	'42UpdatePosition',
 	'CreateArgument',
-	'UpdateArgument'
+	'UpdateArgument',
+	'CreateIssue',
+	'CreateClause'
 ]);
+
+/**
+ * Service-token operations that name a discussion by its number. The main
+ * server checks nobody's right to it on that path, and numbers are sequential,
+ * so the proxy asks for the invite token of a discussion that is not open to
+ * everyone (see discussionAccess.ts) before it forwards one of these.
+ */
+export const DISCUSSION_SCOPED: ReadonlySet<string> = new Set([
+	'ListIssues',
+	'ListClauses',
+	'CreateIssue',
+	'CreateClause',
+	'41CreatePosition',
+	'ListArguments',
+	'CreateArgument'
+]);
+
+/**
+ * Service-token updates that may only add the caller's vote. The operations
+ * themselves can also rewrite a text, and a signer's identity is a plain cookie.
+ */
+export const VOTE_ONLY: ReadonlySet<string> = new Set(['42UpdatePosition', 'UpdateArgument']);
 
 /**
  * Decide whether a visitor may run `queId`, and whether the proxy must use the

@@ -1,6 +1,7 @@
 import { error, type RequestHandler } from '@sveltejs/kit';
 import { MAIN_APP_URL, PROXY_SHARED_SECRET } from '$env/static/private';
-import { authorizeSend } from '$lib/server/sendPolicy';
+import { authorizeSend, DISCUSSION_SCOPED, VOTE_ONLY } from '$lib/server/sendPolicy';
+import { mayOpenDiscussion } from '$lib/server/discussionAccess';
 import { redactRead, REDACTED_READS } from '$lib/server/redact';
 
 /** Creates that record who wrote them. */
@@ -55,7 +56,9 @@ export const POST: RequestHandler = async ({ request, fetch, locals }) => {
 		throw error(403, 'Operation not permitted for this user');
 	}
 
-	const arg: Record<string, unknown> = { ...(body.data?.arg ?? {}) };
+	const sent = body.data?.arg ?? {};
+	const arg: Record<string, unknown> =
+		decision.useService && VOTE_ONLY.has(queId) ? { id: sent.id, support: true } : { ...sent };
 	// Author fields are never taken from the client.
 	for (const key of AUTHOR_FIELDS) delete arg[key];
 	if (!decision.useService && AUTHORED_QIDS.has(queId) && locals.user.id) {
@@ -77,6 +80,13 @@ export const POST: RequestHandler = async ({ request, fetch, locals }) => {
 		};
 	}
 
+	if (queId === '41CreatePosition') {
+		// Reads through the invite link carry no username, so the name the other
+		// participants see travels with the position. Ours, not the client's.
+		const meta = arg.aiMeta && typeof arg.aiMeta === 'object' ? arg.aiMeta : {};
+		arg.aiMeta = { ...meta, by: { name: locals.user.name ?? '' } };
+	}
+
 	const headers: Record<string, string> = {
 		'Content-Type': 'application/json',
 		cookie: request.headers.get('cookie') ?? ''
@@ -85,18 +95,33 @@ export const POST: RequestHandler = async ({ request, fetch, locals }) => {
 		headers['x-consensus-secret'] = PROXY_SHARED_SECRET;
 	}
 
-	const upstream = await fetch(`${target.replace(/\/$/, '')}/api/send`, {
-		method: 'POST',
-		headers,
-		body: JSON.stringify({ ...body, isSer: decision.useService, data: { queId, arg } })
-	});
+	const forward = (id: string, args: Record<string, unknown>) =>
+		fetch(`${target.replace(/\/$/, '')}/api/send`, {
+			method: 'POST',
+			headers,
+			body: JSON.stringify({ ...body, isSer: decision.useService, data: { queId: id, arg: args } })
+		});
+
+	if (decision.useService && DISCUSSION_SCOPED.has(queId)) {
+		const allowed = await mayOpenDiscussion(
+			async (id, args) => (await forward(id, args)).json(),
+			arg
+		);
+		if (!allowed) throw error(403, 'This discussion is joined through its invite link');
+	}
+	// Only the main server's own check on a new position reads the token.
+	if (queId !== '41CreatePosition') delete arg.inviteToken;
+	// Sent for the check above; the query itself takes a position only.
+	if (queId === 'ListArguments') delete arg.negotiationId;
+
+	const upstream = await forward(queId, arg);
 
 	let text = await upstream.text();
 	if (upstream.ok && REDACTED_READS.has(queId)) {
-		// The gateway returns every participant's email (and a private
-		// discussion's share token) to any caller; trim the answer here.
+		// The gateway returns every participant's email to any caller (and a
+		// private discussion's share token); trim the answer here.
 		try {
-			text = JSON.stringify(redactRead(queId, JSON.parse(text), locals.user.email));
+			text = JSON.stringify(redactRead(queId, JSON.parse(text), locals.user));
 		} catch {
 			// Not JSON: pass it through untouched.
 		}

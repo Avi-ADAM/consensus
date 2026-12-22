@@ -14,7 +14,12 @@ describe('/+page.svelte', () => {
 	});
 
 	it('should render h1', async () => {
-		render(Page);
+		render(Page, {
+			data: {
+				user: { type: 'guest', id: null, name: null, email: null, authenticated: false },
+				locale: 'he'
+			}
+		});
 
 		const heading = page.getByRole('heading', { level: 1 });
 		await expect.element(heading).toBeInTheDocument();

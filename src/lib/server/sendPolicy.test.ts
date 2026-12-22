@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { authorizeSend } from './sendPolicy';
+import { authorizeSend, DISCUSSION_SCOPED } from './sendPolicy';
 import type { AppUser } from '$lib/auth/permissions';
 
 const registered: AppUser = {
@@ -40,6 +40,16 @@ describe('authorizeSend', () => {
 			allowed: false,
 			useService: true
 		});
+	});
+
+	it('lets signers read and add clauses, but not change saved ones', () => {
+		for (const queId of ['ListIssues', 'ListClauses', 'CreateIssue', 'CreateClause']) {
+			expect(authorizeSend(charter, queId)).toEqual({ allowed: true, useService: true });
+			expect(DISCUSSION_SCOPED.has(queId)).toBe(true);
+		}
+		expect(authorizeSend(charter, 'UpdateClause').allowed).toBe(false);
+		expect(authorizeSend(guest, 'ListClauses').allowed).toBe(true);
+		expect(authorizeSend(guest, 'CreateClause').allowed).toBe(false);
 	});
 
 	it('restricts guests to read-only operations', () => {

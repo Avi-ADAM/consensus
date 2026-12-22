@@ -9,6 +9,7 @@ import {
 	type OpinionKind
 } from './scale';
 import { parseResolution, type BridgeResolution, type SourceMeta } from './bridge';
+import { authorNameFrom, parsePositionMeta, type PositionMeta } from './thread';
 
 type FetchLike = typeof globalThis.fetch;
 
@@ -38,6 +39,8 @@ export interface OpinionInput {
 	description: string;
 	/** 0..100 where the author places themselves — a hint, not the shown location. */
 	selfPlacement?: number;
+	/** What to store on the position; the bridge's two sides carry none. */
+	meta?: PositionMeta;
 }
 
 export interface CreateDiscussionInput {
@@ -72,6 +75,8 @@ export interface ProposeInput {
 	 * private discussion, and never stores it on the opinion.
 	 */
 	inviteToken?: string;
+	/** Stored as the position's `aiMeta`. */
+	aiMeta?: PositionMeta;
 }
 
 export interface DiscussionSummary {
@@ -90,6 +95,7 @@ export interface Argument {
 	body: string;
 	stance: Stance;
 	votes: number;
+	authorName: string;
 }
 
 export interface CreateArgumentInput {
@@ -97,6 +103,8 @@ export interface CreateArgumentInput {
 	positionId: string;
 	stance: Stance;
 	body: string;
+	/** See ProposeInput: our server asks agreement signers for it. */
+	inviteToken?: string;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -125,12 +133,15 @@ function parseJson<T>(value: unknown, fallback: T): T {
 
 function toOpinion(node: any, index: number): Opinion {
 	const a = attr(node);
+	const stored = parseJson<unknown>(a.voters, []);
+	const voters = Array.isArray(stored) ? stored.map(String) : [];
+	const username = attr(a.author?.data).username;
 	return {
 		id: String(node?.id ?? crypto.randomUUID()),
 		heading: a.heading ?? '',
 		description: a.description ?? '',
 		location: typeof a.location === 'number' ? a.location : 50,
-		votes: a.votes ?? parseJson<string[]>(a.voters, []).length ?? 0,
+		votes: a.votes ?? voters.length,
 		color: colorFor(index),
 		isAnchor: Boolean(a.isAnchor),
 		pole: (a.pole as Pole) ?? 'none',
@@ -138,7 +149,12 @@ function toOpinion(node: any, index: number): Opinion {
 		selfPlacement: typeof a.selfPlacement === 'number' ? a.selfPlacement : undefined,
 		authorExternalId: a.authorExternalId ? String(a.authorExternalId) : undefined,
 		authorUserId: a.author?.data?.id ? String(a.author.data.id) : undefined,
-		authorUserEmail: attr(a.author?.data).email ? String(attr(a.author.data).email) : undefined
+		authorUserEmail: attr(a.author?.data).email ? String(attr(a.author.data).email) : undefined,
+		authorName: authorNameFrom(a.aiMeta) || (username ? String(username) : undefined),
+		authorUsername: username ? String(username) : undefined,
+		authorType: a.authorType ? String(a.authorType) : undefined,
+		voters,
+		meta: parsePositionMeta(a.aiMeta)
 	};
 }
 
@@ -268,7 +284,8 @@ export async function createDiscussion(
 				kind: 'opinion',
 				relativePlacement: {},
 				selfPlacement: seed.selfPlacement,
-				inviteToken: shareToken
+				inviteToken: shareToken,
+				aiMeta: seed.meta
 			},
 			fetch
 		);
@@ -336,10 +353,10 @@ export async function listLocalDiscussions(
 }
 
 export async function listArguments(
-	positionId: string,
+	target: { negotiationId: string; positionId: string; inviteToken?: string },
 	fetch: FetchLike = globalThis.fetch
 ): Promise<Argument[]> {
-	const res = await sendToSer<any>({ positionId }, 'ListArguments', 0, 0, false, fetch);
+	const res = await sendToSer<any>({ ...target }, 'ListArguments', 0, 0, false, fetch);
 	const list = res?.data?.arguments?.data ?? [];
 	return list.map((n: any) => {
 		const a = attr(n);
@@ -347,7 +364,8 @@ export async function listArguments(
 			id: String(n.id),
 			body: a.body ?? '',
 			stance: a.stance === 'con' ? 'con' : 'pro',
-			votes: a.votes ?? 0
+			votes: a.votes ?? 0,
+			authorName: a.authorName ?? ''
 		};
 	});
 }
@@ -404,25 +422,41 @@ function toClause(node: any): Clause {
 
 export async function listIssues(
 	negotiationId: string,
-	fetch: FetchLike = globalThis.fetch
+	fetch: FetchLike = globalThis.fetch,
+	inviteToken?: string
 ): Promise<Issue[]> {
-	const res = await sendToSer<any>({ negotiationId }, 'ListIssues', 0, 0, false, fetch);
+	const res = await sendToSer<any>(
+		{ negotiationId, ...(inviteToken ? { inviteToken } : {}) },
+		'ListIssues',
+		0,
+		0,
+		false,
+		fetch
+	);
 	return (res?.data?.issues?.data ?? []).map(toIssue);
 }
 
 export async function listClauses(
 	negotiationId: string,
 	positionId: string | null = null,
-	fetch: FetchLike = globalThis.fetch
+	fetch: FetchLike = globalThis.fetch,
+	inviteToken?: string
 ): Promise<Clause[]> {
 	const arg: Record<string, unknown> = { negotiationId };
+	if (inviteToken) arg.inviteToken = inviteToken;
 	if (positionId) arg.positionId = positionId;
 	const res = await sendToSer<any>(arg, 'ListClauses', 0, 0, false, fetch);
 	return (res?.data?.clauses?.data ?? []).map(toClause);
 }
 
 export async function createIssue(
-	input: { negotiationId: string; title: string; order: number; origin: Origin },
+	input: {
+		negotiationId: string;
+		title: string;
+		order: number;
+		origin: Origin;
+		inviteToken?: string;
+	},
 	fetch: FetchLike = globalThis.fetch
 ): Promise<string | null> {
 	const res = await sendToSer<any>(
@@ -445,6 +479,7 @@ export async function createClause(
 		body: string;
 		stanceValue: number;
 		origin: Origin;
+		inviteToken?: string;
 	},
 	fetch: FetchLike = globalThis.fetch
 ): Promise<string | null> {

@@ -1,8 +1,8 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
 
 /**
- * Guards the AI routes (/api/analyze, /api/decompose, /api/synthesize,
- * /api/suggest-clause). They call Groq with the site's key and are open to
+ * Guards the AI routes (/api/agree, /api/needs, /api/clauses, /api/suggest-clause).
+ * They call Groq with the site's key and are open to
  * guests on purpose (the home demo uses them), so each request is checked for:
  *
  * - origin: a browser request from another site is refused;

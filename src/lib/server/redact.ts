@@ -1,3 +1,5 @@
+import type { AppUser } from '$lib/auth/permissions';
+
 /**
  * Trims what the main server returns for discussion reads before it reaches
  * the browser. The main gateway answers these reads for any visitor through
@@ -6,9 +8,10 @@
  *
  * - Emails: only the caller's own email stays (the page uses it to know which
  *   opinions are theirs). Everyone else's is removed.
- * - Share token: a discussion read by its number, not by its link, loses its
- *   token when it is private, so knowing the number is not enough to get the
- *   invite link. (The page never offers a private discussion's link anyway.)
+ * - Share token: a private discussion read by its number, not by its link,
+ *   keeps its token only for someone who takes part in it — they are the ones
+ *   who invite the other side. For anyone else, knowing the number is not
+ *   enough to get the invite link.
  */
 
 /** Reads whose answers carry people's emails. */
@@ -41,19 +44,46 @@ function stripEmails(value: unknown, keep: string | null): void {
 	}
 }
 
+interface PersonRef {
+	data?: { id?: unknown } | null;
+}
+
+interface NegotiationAttributes {
+	visibility?: unknown;
+	shareToken?: unknown;
+	ownerExternalId?: unknown;
+	creator?: PersonRef;
+	positions?: { data?: { attributes?: { authorExternalId?: unknown; author?: PersonRef } }[] };
+}
+
 /**
- * Redact a parsed response body in place and return it.
- * `callerEmail` is the visitor's own email, or null.
+ * Registered users only: the main server verified their session before it
+ * answered, while a signer's id is a cookie anyone can write.
  */
-export function redactRead(queId: string, body: unknown, callerEmail: string | null): unknown {
+function takesPart(a: NegotiationAttributes, caller: AppUser): boolean {
+	if (caller.type !== 'registered' || !caller.id) return false;
+	const isMe = (v: unknown) => v != null && String(v) === caller.id;
+	return (
+		isMe(a.ownerExternalId) ||
+		isMe(a.creator?.data?.id) ||
+		(a.positions?.data ?? []).some(
+			(p) => isMe(p.attributes?.authorExternalId) || isMe(p.attributes?.author?.data?.id)
+		)
+	);
+}
+
+/** Redact a parsed response body in place and return it. */
+export function redactRead(queId: string, body: unknown, caller: AppUser): unknown {
 	if (!REDACTED_READS.has(queId)) return body;
-	const keep = callerEmail ? callerEmail.trim().toLowerCase() : null;
-	stripEmails(body, keep);
+	stripEmails(body, caller.email ? caller.email.trim().toLowerCase() : null);
 
 	if (queId === '39GetNegotiation') {
-		const attributes = (body as { data?: { negotiation?: { data?: { attributes?: Record<string, unknown> } } } })
-			?.data?.negotiation?.data?.attributes;
-		if (attributes && attributes.visibility === 'private') delete attributes.shareToken;
+		const attributes = (
+			body as { data?: { negotiation?: { data?: { attributes?: NegotiationAttributes } } } }
+		)?.data?.negotiation?.data?.attributes;
+		if (attributes?.visibility === 'private' && !takesPart(attributes, caller)) {
+			delete attributes.shareToken;
+		}
 	}
 	return body;
 }

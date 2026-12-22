@@ -16,7 +16,8 @@
     "join": "Join",
     "mainSite": "Main site",
     "agreement": "The Agreement",
-    "menu": "Menu"
+    "menu": "Menu",
+    "examples": "Examples"
   },
   "lang": {
     "he": "עברית",
@@ -26,84 +27,84 @@
   },
   "home": {
     "pageTitle": "consensus · One Voice — Dispute Resolution Platform",
-    "pageDescription": "AI platform for managing disputes in a structured and intelligent way. Define a topic, propose positions, and AI finds the formula everyone can live with.",
+    "pageDescription": "A way to agree without compromise: each side says what matters to them, and the AI finds where it already fits together, and says honestly where it does not.",
     "badge": "Open to take part · in Hebrew, Arabic, English and Russian",
     "heroTitle1": "When you get into details",
     "heroTitle2": "always",
     "heroTitle3": "you can find agreement",
-    "heroSub": "AI platform for managing disputes in a structured and intelligent way.\nDefine a topic, propose positions, and AI finds the formula everyone can live with.",
+    "heroSub": "Each side says what matters to them, and what does not.\nThe AI finds where it already fits together. No compromise.",
     "startDiscussion": "Start Discussion",
     "watchDemo": "Watch how it works",
     "card": {
-      "round": "Round 2/4",
-      "topic": "Should we adopt a hybrid work policy?",
-      "meter": "Consensus meter",
-      "pos1": "3 days from office",
-      "pos2": "2 days from home",
-      "pos3": "Full flexibility",
-      "illustration": "Simplified illustration",
-      "seeReal": "The real component — live discussion below"
+      "topic": "24 degrees all night, or off?",
+      "pos1": "Noa: sleep without freezing",
+      "pos2": "Itai: a cool room",
+      "pos3": "Itai: a low bill",
+      "illustration": "Example",
+      "seeReal": "How they got there",
+      "result": "A heater in Noa’s room, at her cost. The central heating is off at night."
     },
     "features": {
       "tag": "Advantages",
-      "title": "Why Consensus works",
-      "subtitle": "Six reasons discussions reach a result",
+      "title": "Why it works",
+      "subtitle": "What happens when you stop asking who is right",
       "ai": {
-        "title": "Smart AI Mediator",
-        "desc": "AI identifies dimensions of dispute and proposes bridging formulas in real time"
+        "title": "What matters, not who is right",
+        "desc": "Three questions for everyone: what happens today, what has to be true, and what makes no difference."
       },
       "rounds": {
-        "title": "Improvement rounds",
-        "desc": "Each round narrows gaps — the system measures closeness to consensus"
+        "title": "Until nothing is missing",
+        "desc": "You can answer “something is missing for me”. The proposal is corrected, without breaking what works for others."
       },
       "rtl": {
         "title": "RTL first",
         "desc": "Hebrew, Arabic, English and Russian — full user experience in every language"
       },
       "realtime": {
-        "title": "Instant update",
-        "desc": "Optimistic UI — changes appear before server confirmation"
+        "title": "Two people are enough",
+        "desc": "A couple, flatmates, siblings or a whole neighbourhood. Send a link and start."
       },
       "disputeMap": {
         "title": "Dispute map",
-        "desc": "See which topics are \"hot\" in your area and find relevant discussions"
+        "desc": "Open discussions in your area that you can join"
       },
       "privacy": {
-        "title": "Full privacy",
-        "desc": "Secure SSO, httpOnly cookies, option to participate as guest"
+        "title": "Private by default",
+        "desc": "A discussion opens only to people who got the invite link"
       }
     },
     "steps": {
       "tag": "Process",
       "title": "Four steps to agreement",
-      "subtitle": "A simple process that leads to real results",
+      "subtitle": "Each side answers in their own time, on a phone or a computer",
       "s1": {
         "num": "01",
-        "title": "Define topic",
-        "desc": "Write the dispute in one clear sentence. AI helps formulate neutrally."
+        "title": "Say what you want",
+        "desc": "The topic and your opinion, one sentence each."
       },
       "s2": {
         "num": "02",
-        "title": "Propose position",
-        "desc": "Each participant proposes their position. AI maps dimensions of agreement and dispute."
+        "title": "Get into the details",
+        "desc": "Answer three questions, and invite the other side to answer them too."
       },
       "s3": {
         "num": "03",
-        "title": "Support & refine",
-        "desc": "Support other positions, mark dimensions of agreement, refine your position."
+        "title": "Get a proposal",
+        "desc": "Each clause says what it gives, and to whom. What does not fit is said openly."
       },
       "s4": {
         "num": "04",
-        "title": "Reach agreement",
-        "desc": "The system identifies a formula everyone can live with. Agreement is created."
+        "title": "Everyone says yes",
+        "desc": "Or say what is missing, and it gets corrected. In the end there is an agreement page to keep."
       }
     },
     "demo": {
-      "label": "Interactive demo — sample data"
+      "label": "A full example, from the dispute to the agreement",
+      "more": "More examples"
     },
     "cta": {
       "ready": "Ready to reach agreement?",
-      "subtitle": "Open a discussion, invite the sides, and let the AI map where agreement already exists.",
+      "subtitle": "Open a discussion, send the other side a link, and find out what you already agree on.",
       "join": "Join now — free",
       "nearby": "🗺️ See discussions near you"
     },
@@ -113,12 +114,12 @@
         "label": "languages — Hebrew · Arabic · English · Russian"
       },
       "ai": {
-        "value": "AI",
-        "label": "breaks positions into clauses and proposes bridges"
+        "value": "3",
+        "label": "questions for each side"
       },
       "noVeto": {
         "value": "0",
-        "label": "vetoes — no one-sided rejection"
+        "label": "compromises"
       }
     },
     "agreement": {
@@ -133,7 +134,7 @@
     }
   },
   "footer": {
-    "description": "AI platform for resolving disputes in a structured and intelligent way",
+    "description": "Reaching agreement without compromise, by getting into the details",
     "product": "Consensus",
     "map": "Discussion map",
     "newDiscussion": "New discussion",
@@ -148,39 +149,38 @@
     "title": "New Discussion",
     "locked": "Opening a new discussion takes a full 1💗1 account. You can join an existing discussion without one.",
     "lockedCta": "Log in",
-    "intro": "Define the topic and your position. Participants will add more positions, and AI will break each position into clauses by shared aspects.",
+    "intro": "What is it about, what do you want, and what matters to you. Then you get a link to invite the other side.",
     "topicLabel": "Discussion topic",
     "topicPlaceholder": "In one clear sentence",
     "descriptionLabel": "Description",
-    "ownOpinionTitle": "Your position",
-    "ownOpinionHint": "Formulate your stance. No need to divide into clauses — AI will do that.",
-    "opinionHeadingPlaceholder": "Title — the position in a sentence",
-    "opinionDescriptionPlaceholder": "Short explanation (optional)",
-    "selfPlacementLabel": "Where do you place yourself?",
-    "selfPlacementHint": "Marks help the AI. Final position will be derived from your clauses.",
-    "selfPlacementStart": "One end",
-    "selfPlacementEnd": "Other end",
-    "othersToggle": "Add others' positions",
-    "othersHint": "If you are entering existing positions of other people, add them here.",
-    "addAnotherOpinion": "Add another position",
+    "ownOpinionTitle": "Your side",
+    "ownOpinionHint": "The other side answers the same questions.",
+    "opinionHeadingPlaceholder": "What you want, in one sentence",
+    "othersToggle": "Also write what others said",
+    "othersHint": "If you already know what the other side wants. When they join, they can put it in their own words.",
+    "addAnotherOpinion": "Add a person",
     "removeOpinion": "Remove",
-    "visibilityLegend": "Visibility",
-    "visibilityPrivate": "Private (by invitation)",
-    "visibilityUnlisted": "Shared by link",
-    "visibilityLocal": "Local",
+    "visibilityLegend": "Who is the discussion with?",
+    "visibilityPrivate": "With particular people",
+    "visibilityUnlisted": "Open to anyone with the link",
+    "visibilityLocal": "Public",
     "placesLabel": "Select one or more places",
-    "maxRoundsLabel": "Number of rounds",
     "submit": "Create Discussion",
     "submitting": "Creating…",
     "errorCreate": "Failed to create discussion. Make sure the server is connected and try again.",
     "errorGeneric": "Error creating discussion. Make sure the server is connected and try again.",
     "badge": "✦ New Discussion",
     "lockedJoin": "Want to take part first?",
-    "lockedBrowse": "See the open discussions on the map"
+    "lockedBrowse": "See the open discussions on the map",
+    "otherName": "Name",
+    "otherHeading": "What this side wants, in one sentence",
+    "visibilityPrivateHint": "Only people you invite. Together you reach a proposal everyone says yes to.",
+    "visibilityUnlistedHint": "For a group or a community. Agreement is built gradually, clause by clause.",
+    "visibilityLocalHint": "Appears on the discussion map by place. Agreement is built gradually, clause by clause."
   },
   "bridge": {
     "title": "Negotiation Bridge",
-    "intro": "You arrived from a negotiation page on the main site. Here each term becomes an aspect in the discussion, and the consensus tool will help you formulate a middle formula — which will return for approval in the regular vote.",
+    "intro": "You arrived from a negotiation page on the main site. Here everyone says what matters to them, and you look for an agreed value for each term. The result goes back for approval in the regular vote.",
     "invalid": "The link you arrived with is invalid or has expired. Return to the negotiation page and try again.",
     "locked": "Opening a bridge discussion is open to registered users only.",
     "lockedCta": "Log in",
@@ -199,7 +199,7 @@
       "title": "Bridge discussion on {title}",
       "hint": "When agreement forms, select the summary proposal and return it to the negotiation page on the main site.",
       "choose": "The summary proposal",
-      "noSolution": "No middle proposal yet — allow one to be created with \"Propose middle formula\".",
+      "noSolution": "No proposed agreement yet. Once each side says what matters to them, you can ask for one.",
       "term": "Term",
       "value": "Agreed value",
       "keep": "Unchanged",
@@ -216,77 +216,17 @@
     }
   },
   "discussion": {
-    "spectrum": "Spectrum",
-    "matrix": "Aspect Matrix",
-    "synthesize": "✨ Propose middle formula",
-    "synthesizing": "Generating middle formula…",
-    "shareDiscussion": "🔗 Share discussion",
-    "demoMode": "Demo mode — server is not connected, changes are not saved.",
-    "charterNote": "You are participating as charter signatories. To edit in the future or from another browser —",
+    "charterNote": "You are taking part with your signature on the agreement. To continue from another browser too,",
     "createAccount": "Create an account",
-    "viewOnly": "View only. To participate, log in or agree to the charter.",
     "submitError": "Failed to save opinion. Try again.",
-    "synthErrorAI": "AI assistant is not available right now.",
-    "synthError": "Error generating middle formula.",
-    "synthSaveError": "Failed to save middle formula.",
-    "aiError": "Error contacting AI assistant.",
-    "aiNoComment": "No comment.",
     "pageTitle": "Discussion: {topic}",
-    "discussionId": "Discussion #{id}",
-    "introText": "The two anchor opinions define the extremes. Add an opinion between them or extreme beyond the edge — doesn't have to be in the middle, can be very close to an existing opinion.",
-    "opinionMode": {
-      "beyond_top": "Extreme opinion above",
-      "beyond_bottom": "Extreme opinion below",
-      "between": "Opinion between them",
-      "top": "Top anchor",
-      "bottom": "Bottom anchor"
-    },
-    "form": {
-      "title": "Title",
-      "titlePlaceholder": "Formulate the position in a sentence",
-      "descPlaceholder": "Explanation (optional)",
-      "placement": "Position on the axis — {fraction}%",
-      "aiNote": "🤖",
-      "aiCheck": "Checking…",
-      "askAI": "Ask AI",
-      "cancel": "Cancel",
-      "add": "Add"
-    }
+    "discussionId": "Discussion #{id}"
   },
   "opinionForm": {
-    "close": "Close",
-    "stepOpinion": "1 · The position",
-    "stepClauses": "2 · Its clauses",
-    "titleLabel": "The position in one sentence",
-    "titlePlaceholder": "e.g. Extend evening opening hours",
-    "descLabel": "Explanation (optional, helps the AI break it down)",
-    "descPlaceholder": "Why, how, and on what terms…",
-    "placementCheck": "AI feedback on the placement",
-    "clausesSub": "Break the position into clauses — each clause answers one aspect of the topic (budget, timeline, who decides…). Write them yourself, let the AI break it down, or mix and edit.",
-    "addClause": "+ Add clause",
-    "aiDecompose": "✨ Break into clauses with AI",
-    "aiRedo": "✨ Break down again with AI",
-    "aiDecomposing": "Breaking down…",
-    "aiNeedsText": "Write the position first, then the AI can break it down",
-    "aiUnavailable": "The AI is unavailable right now — you can add clauses manually.",
-    "aiEmpty": "The AI found no clauses. Expand the explanation, or add them manually.",
-    "clauseN": "Clause {n}",
-    "originAI": "AI suggestion",
-    "remove": "Remove",
     "issueLabel": "Aspect",
-    "issuePlaceholder": "Pick an existing aspect or type a new one",
     "newIssue": "new aspect",
-    "bodyLabel": "Clause",
-    "bodyPlaceholder": "What does the position say on this aspect?",
-    "stance": "Stance on the aspect's axis — {value}",
-    "noClauses": "No clauses yet. Add one manually or ask the AI to break the position down.",
-    "gapsTitle": "Aspects other positions addressed — add a clause on them too?",
-    "clauseCount": "{n} clauses will be saved with the position",
-    "autoHint": "No clauses — we'll try to break it down automatically after saving",
-    "saving": "Saving…",
-    "submit": "Add position",
-    "notVisible": "The position was sent but did not appear after refreshing. Reload the page and try again.",
-    "clausesPartial": "The position was saved, but {n} of its clauses were not. You can add them from the clauses window."
+    "issuePlaceholder": "Pick an existing aspect or type a new one",
+    "bodyLabel": "Clause"
   },
   "local": {
     "title": "Local Discussions",
@@ -300,7 +240,6 @@
     "emptyYet": "yet.",
     "firstDiscussion": "Be the first to start a discussion here.",
     "participants": "participants",
-    "round": "Round",
     "myPlaces": "My places",
     "myPlacesHint": "From the agreement you signed and your account"
   },
@@ -345,23 +284,6 @@
     "addingClause": "Adding…",
     "addClauseError": "The clause was not saved. Try again."
   },
-  "synthesis": {
-    "ariaLabel": "Proposed middle formula",
-    "title": "Proposed middle formula",
-    "close": "Close",
-    "whyWorks": "Why this works for both sides",
-    "clausesByAspect": "Formula clauses by aspect",
-    "noClauses": "No clauses generated.",
-    "cancel": "Cancel",
-    "adding": "Adding…",
-    "addToDiscussion": "Add to discussion as position"
-  },
-  "issueHealth": {
-    "title": "Consensus by aspect",
-    "agreed": "Agreed",
-    "partial": "Partial",
-    "disputed": "Disputed"
-  },
   "place": {
     "noPlaces": "The list of places is unavailable right now. Try again in a moment.",
     "searchPlaceholder": "Search for a place…"
@@ -370,42 +292,6 @@
     "empty": "No clauses for comparison yet.",
     "aspect": "Aspect",
     "missing": "Missing"
-  },
-  "spectrum": {
-    "consensusCenter": "Consensus center · {score}%",
-    "addExtreme": "➕ Add extreme position",
-    "topAnchor": "Top anchor",
-    "bottomAnchor": "Bottom anchor",
-    "supporters": "supporters",
-    "support": "Support",
-    "arguments": "Arguments",
-    "clauses": "Clauses"
-  },
-  "consensusField": {
-    "consensus": "Consensus",
-    "consensusCenter": "Consensus center",
-    "poleRight": "One end of the dispute",
-    "poleLeft": "The opposite end",
-    "selectedOpinion": "Selected opinion",
-    "proposedSolution": "Adopted middle formula",
-    "derivedLocation": "Location derived from clauses",
-    "supporters": "supporters",
-    "supportBtn": "Support ＋",
-    "openClauses": "Open clauses",
-    "openArguments": "Arguments",
-    "controlCenter": "Control center",
-    "guideTitle": "Select an opinion in the field to explore it",
-    "step1": "Support the opinion closest to your heart — the field will shift around the consensus",
-    "step2": "Open <em>clauses</em> to see how each opinion breaks into aspects",
-    "step3": "Request a <em>middle formula</em> — AI proposes a solution everyone can live with",
-    "overallConsensus": "Overall consensus",
-    "opinionsCount": "Opinions in discussion",
-    "selfPlacementTitle": "Where the author placed themselves",
-    "addOpinion": "Add opinion"
-  },
-  "demoInteractive": {
-    "badge": "Interactive demo · Sample data",
-    "instruction": "Click \"Clauses\" on an opinion to see the breakdown into aspects, fill in a missing clause, or propose a middle formula."
   },
   "error": {
     "notFoundTitle": "Page not found",
@@ -432,5 +318,205 @@
     "back": "Back",
     "home": "Home",
     "breadcrumb": "Breadcrumb"
+  },
+  "examples": {
+    "title": "Example discussions",
+    "intro": "What a dispute looks like once people get into the details: what each one said, what really matters to them, and what turned out to be agreed already.",
+    "fictional": "The people and details in these examples are fictional. The examples are in Hebrew for now.",
+    "open": "See the full example",
+    "people": "Participants: {n}",
+    "opinions": "The dispute",
+    "compromise": "What a compromise would do",
+    "details": "Getting into the details",
+    "matters": "What matters",
+    "doesNotMind": "What makes no difference",
+    "turn": "What came to light",
+    "missing": "Something was still missing",
+    "agreement": "The agreement",
+    "agreementHint": "Next to each clause: what it gives, and to whom.",
+    "nobody": "Everything each person said matters to them is in the agreement. Nobody gave it up.",
+    "toCheck": "Still to check",
+    "next": "Next example: {title}",
+    "start": "Open your own discussion",
+    "public": {
+      "title": "A public discussion: living together in a mixed city",
+      "hook": "18 people. The groups came from what matters to them, and nobody said who they are. Tap the bubbles.",
+      "found": "What connects them",
+      "foundText": "These matter in more than one group, to people who disagree on much else. The search for clauses starts here.",
+      "rest": "What matters in one group",
+      "restText": "This matters just as much. A clause is not agreed if it goes against any of these."
+    }
+  },
+  "thread": {
+    "intro": "Everyone says what matters to them, and we look for the agreement that is already there. No compromises.",
+    "questions": {
+      "happens": "What happens to you today because of this?",
+      "happensHint": "Describe one time it happened.",
+      "must": "What has to be true for you to say yes wholeheartedly?",
+      "mustHint": "Be as exact as you can: when, how much, where.",
+      "flexible": "What makes no difference to you?",
+      "flexibleHint": "This is often where the solution hides. For example: I don’t mind who, or in which room."
+    },
+    "form": {
+      "heading": "What do you want, in one sentence?",
+      "headingPlaceholder": "For example: turn the heating off at night",
+      "required": "Fill in what you want and what has to be true",
+      "saving": "Saving…",
+      "save": "Save"
+    },
+    "invite": {
+      "link": "Invite link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "whatsapp": "Send on WhatsApp",
+      "message": "I’d like us to agree on “{topic}”. I wrote what matters to me, and I’d love to hear what matters to you: {link}",
+      "more": "Invite someone else"
+    },
+    "next": {
+      "title": "Next step",
+      "joinGuest": "To take part, sign the agreement: acting by consent, without coercion.",
+      "join": "Say what you want, and what matters to you.",
+      "joinAction": "Add my opinion",
+      "answer": "Your opinion is here. Three short questions are left to answer.",
+      "invite": "Now invite the other side. Send them the link:",
+      "awaitDetails": "Waiting for answers from {who}. You can send the link again:",
+      "propose": "Everyone said what matters to them. Time to look for the agreement.",
+      "proposeAction": "Find the agreement",
+      "proposeAnyway": "Look for an agreement now",
+      "respond": "There is a proposal. Read it, and say whether it misses something that matters to you.",
+      "respondAction": "Go to the proposal",
+      "repair": "Someone wrote what is still missing for them. The proposal can be corrected accordingly.",
+      "repairAction": "Corrected proposal",
+      "awaitAnswers": "You said yes. Waiting for {who}.",
+      "done": "You reached agreement. Everyone said yes, and nobody gave up what matters to them.",
+      "doneAction": "See the agreement"
+    },
+    "peopleTitle": "What matters to each person",
+    "someone": "Unnamed participant",
+    "you": "that’s you",
+    "writtenFor": "not here yet, written for them",
+    "happens": "What happens today",
+    "must": "What has to be true",
+    "flexible": "What makes no difference",
+    "noDetails": "The three questions are not answered yet.",
+    "answerNow": "Answer the questions",
+    "editDetails": "Update my answers",
+    "claim": "This is my opinion",
+    "claimTitle": "My opinion, in my own words",
+    "meToo": "This matters to me too",
+    "meTooDone": "You marked this as important to you too",
+    "supporters": "{n, plural, one {matters to one more person} other {matters to # more people}}",
+    "arguments": "Arguments",
+    "aspects": "The clauses side by side",
+    "proposal": {
+      "eyebrow": "Proposed agreement · round {round}",
+      "manual": "written by hand",
+      "met": "By this proposal, {met} of the {total} things people cannot do without are met.",
+      "common": "What you already agree on",
+      "open": "What is not agreed yet",
+      "next": "Next step: {next}",
+      "questions": "What is missing to move forward",
+      "absent": "The agreement also depends on people who are not here",
+      "toCheck": "What to check",
+      "working": "Looking for the agreement…",
+      "saveError": "The proposal was not saved. Try again.",
+      "aiBusy": "The AI is busy right now. Try again in a few minutes, or write a proposal yourselves.",
+      "aiOff": "The AI is not available right now. You can write a proposal yourselves."
+    },
+    "answers": {
+      "title": "What each person says",
+      "yes": "yes",
+      "missing": "something is missing",
+      "waiting": "not answered yet",
+      "absent": "not here yet",
+      "ask": "Does it hold everything that matters to you, without giving anything up?",
+      "sayYes": "Yes, I gave up nothing",
+      "sayMissing": "Something is missing for me",
+      "sayMore": "Add something more",
+      "missingLabel": "What is missing for you?",
+      "missingHint": "You can also suggest an idea that would solve it.",
+      "send": "Send",
+      "error": "Your answer was not saved. Try again."
+    },
+    "manual": {
+      "open": "I have a proposal of my own",
+      "heading": "Title",
+      "lines": "The clauses, one per line",
+      "submit": "Add the proposal"
+    },
+    "done": {
+      "title": "Agreement",
+      "saidYes": "Said yes:",
+      "copy": "Copy the agreement",
+      "copied": "Copied",
+      "print": "Print",
+      "back": "To the discussion",
+      "notYet": "There is no agreement here yet that everyone said yes to."
+    }
+  },
+  "open": {
+    "intro": "An open discussion. Everyone marks what matters to them, and agreement is built clause by clause.",
+    "summary": "Participants: {people} · What matters to them: {needs} · Agreed clauses: {agreed}",
+    "people": "{n, plural, one {1 person} other {# people}}",
+    "error": "That was not saved. Try again.",
+    "mine": "matters to me",
+    "next": {
+      "join": "Which of these matter to you too?",
+      "joinFirst": "Nothing here yet. What matters to you about this?",
+      "sort": "This is what we understood from what you wrote. Correct what is off, and mark what else matters to you.",
+      "tell": "Say more about what you want",
+      "weigh": "{count, plural, one {There is one clause you have not answered yet.} other {There are # clauses you have not answered yet.}}",
+      "weighAction": "Go to the clauses",
+      "propose": "You can look for clauses that fit different sides.",
+      "proposeAction": "Look for clauses",
+      "looking": "Looking for clauses…",
+      "share": "You answered everything. Invite more people, above all those who think differently."
+    },
+    "picker": {
+      "reading": "Reading what you wrote…",
+      "add": "Is something that matters to you missing? Write one thing per line.",
+      "first": "Write one thing per line.",
+      "placeholder": "For example: to know where the money goes",
+      "save": "This is what matters to me",
+      "all": "Show all {n}"
+    },
+    "map": {
+      "title": "What connects us",
+      "explain": "Each dot is a person. People stand in groups by what matters to them, not by who they are. Each bubble is something that matters, drawn towards the groups it matters in. So what is near the middle connects groups, even if not many people marked it.",
+      "hint": "Tap a bubble to see who it matters to, or a dot to see what matters to that person.",
+      "personNeeds": "{n, plural, one {Marked 1 thing that matters.} other {Marked # things that matter.}}",
+      "noSides": "Each dot is a person. No clear groups show yet, so what is in the middle is what matters to more people.",
+      "early": "There are still few people here, and the picture will change as more join."
+    },
+    "reach": {
+      "everyone": "matters in every group",
+      "across": "connects groups",
+      "one": "matters to one person",
+      "side": "matters in one group",
+      "some": "matters to several people"
+    },
+    "needsTitle": "Everything that matters to people",
+    "opinions": "What people wrote ({n})",
+    "clause": {
+      "title": "What we agree on",
+      "agreed": "Agreed so far",
+      "agreedHint": "Fits several people, and nobody wrote that it goes against them.",
+      "new": "Waiting for answers",
+      "disputed": "Still goes against someone",
+      "none": "No clauses yet.",
+      "fits": "Fits me",
+      "hurts": "Goes against what matters to me",
+      "hurtsLabel": "What does it go against, and what would solve it?",
+      "saidFits": "You said it fits you",
+      "saidHurts": "You wrote what it goes against",
+      "changed": "Actually, it goes against me",
+      "fitsCount": "{n, plural, one {fits 1 person} other {fits # people}}",
+      "more": "Look for more clauses",
+      "write": "I have a clause to propose",
+      "writeLabel": "What is the clause?",
+      "add": "Add the clause",
+      "nothing": "No further clause was found that goes against nobody. You can propose one yourselves.",
+      "replaced": "Replaced clauses ({n})"
+    }
   }
 }

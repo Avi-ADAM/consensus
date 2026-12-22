@@ -28,11 +28,29 @@
 			case '/negotiation/bridge':
 				return [home, { label: $_('bridge.title') }];
 			case '/negotiation/[id]': {
-				const topic = page.data?.loaded?.meta?.topic as string | undefined;
+				const topic = page.data?.state?.loaded?.meta?.topic as string | undefined;
 				const label =
 					topic || $_('discussion.discussionId', { values: { id: page.params.id ?? '' } });
 				return [home, map, { label }];
 			}
+			case '/negotiation/[id]/agreement': {
+				const topic = page.data?.topic as string | undefined;
+				return [home, map, { label: topic || $_('thread.done.title') }];
+			}
+			case '/examples':
+				return [home, { label: $_('examples.title') }];
+			case '/examples/public':
+				return [
+					home,
+					{ label: $_('examples.title'), href: resolve('/examples') },
+					{ label: $_('examples.public.title') }
+				];
+			case '/examples/[id]':
+				return [
+					home,
+					{ label: $_('examples.title'), href: resolve('/examples') },
+					{ label: (page.data?.example?.title as string | undefined) ?? '' }
+				];
 			default:
 				return [home];
 		}
