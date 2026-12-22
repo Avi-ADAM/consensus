@@ -1,751 +1,547 @@
 <script lang="ts">
-	import ConsensusField from '$lib/discussion/ConsensusField.svelte';
-	import {
-		colorFor,
-		insertLocation,
-		locationFromClauses,
-		sortByLocation,
-		type Clause,
-		type InsertMode,
-		type Issue,
-		type Opinion
-	} from '$lib/discussion/scale';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { _ } from 'svelte-i18n';
+	import { locale, t } from '$lib/i18n';
+	import { agreementHref, loginHref, upgradeHref } from '$lib/links';
+	import { isAuthor, permissionsFor } from '$lib/auth/permissions';
+	import AgreementView from '$lib/discussion/AgreementView.svelte';
+	import ArgumentsPanel from '$lib/discussion/ArgumentsPanel.svelte';
+	import BridgeBar from '$lib/discussion/BridgeBar.svelte';
+	import ClausesPanel from '$lib/discussion/ClausesPanel.svelte';
+	import InviteLink from '$lib/discussion/InviteLink.svelte';
+	import IssueMatrix from '$lib/discussion/IssueMatrix.svelte';
+	import ManualProposal from '$lib/discussion/ManualProposal.svelte';
+	import OpenDiscussion from '$lib/discussion/OpenDiscussion.svelte';
+	import OpinionForm, { type OpinionSubmit } from '$lib/discussion/OpinionForm.svelte';
+	import PersonCard from '$lib/discussion/PersonCard.svelte';
+	import ProposalCard from '$lib/discussion/ProposalCard.svelte';
 	import {
 		createArgument,
 		createClause,
 		createPosition,
 		listArguments,
-		listClauses,
-		listIssues,
-		loadDiscussion,
-		loadDiscussionByToken,
 		supportArgument,
 		supportPosition,
 		updateClause,
-		updatePositionLocation,
 		type Argument,
 		type Stance
 	} from '$lib/discussion/api';
-	import {
-		attachClauses,
-		decomposeAndPersist,
-		fillGap,
-		persistSynthesis,
-		requestSynthesis,
-		type SynthesisDraft
-	} from '$lib/discussion/decompose';
-	import ArgumentsPanel from '$lib/discussion/ArgumentsPanel.svelte';
-	import BridgeBar from '$lib/discussion/BridgeBar.svelte';
-	import ClausesPanel from '$lib/discussion/ClausesPanel.svelte';
-	import OpinionForm, { type OpinionSubmit } from '$lib/discussion/OpinionForm.svelte';
-	import IssueHealth from '$lib/discussion/IssueHealth.svelte';
-	import IssueMatrix from '$lib/discussion/IssueMatrix.svelte';
-	import SynthesisPreview from '$lib/discussion/SynthesisPreview.svelte';
-	import { isAuthor, permissionsFor } from '$lib/auth/permissions';
-	import { SvelteSet } from 'svelte/reactivity';
-	import { page } from '$app/state';
-	import { agreementHref, loginHref, upgradeHref } from '$lib/links';
-	import { ShareButtons } from '@1lev1/svelte-share';
-	import { _ } from 'svelte-i18n';
-	import { locale, t } from '$lib/i18n';
+	import { attachClauses, fillGap } from '$lib/discussion/clauses';
+	import { loadState } from '$lib/discussion/loadPage';
+	import { agreementFromLines, requestAgreement, saveProposal } from '$lib/discussion/propose';
+	import { Saving } from '$lib/discussion/saving.svelte';
+	import type { Issue } from '$lib/discussion/scale';
+	import { answersTo, buildThread, nextStep, voterName, type Person } from '$lib/discussion/thread';
 
 	let { data } = $props();
 
-	// Set when the visitor came through the invite link. A private discussion
-	// is read by its number only by the people in it, so someone who has not
-	// posted yet keeps reading (and posts a first opinion) through the link.
-	let inviteToken = $derived(page.url.searchParams.get('token') ?? undefined);
-
+	let inviteToken = $derived(data.inviteToken);
 	let perms = $derived(permissionsFor(data.user.type));
-	let live = $derived(data.loaded !== null);
 
-	// Fallback demo content when the backend is not connected yet.
-	const SEED_TOPIC = 'האם להרחיב את שעות הפעילות של הספרייה הציבורית?';
-	const SEED_OPINIONS: Opinion[] = [
-		{
-			id: 'anchor-top',
-			heading: 'להשאיר כמו שהוא',
-			description: 'אין צורך בשינוי; המשאבים מוגבלים.',
-			location: 0,
-			votes: 2,
-			color: colorFor(0),
-			isAnchor: true,
-			pole: 'top',
-			kind: 'opinion'
-		},
-		{
-			id: 'anchor-bottom',
-			heading: 'פתיחה 24/7',
-			description: 'נגישות מרבית לכולם בכל שעה.',
-			location: 100,
-			votes: 1,
-			color: colorFor(1),
-			isAnchor: true,
-			pole: 'bottom',
-			kind: 'opinion'
+	// What the loader brought, replaced after each save or return to the tab.
+	let discussion = $derived(data.state);
+	let current = $derived(discussion.loaded);
+	let issues = $derived(discussion.issues);
+	let clauses = $derived(discussion.clauses);
+	let meta = $derived(current.meta);
+	let topic = $derived(meta.topic);
+	let bridged = $derived(!!meta.sourceMeta);
+	/** Anyone may join: no fixed circle of people who all have to say yes. */
+	let isOpen = $derived(!bridged && meta.visibility !== 'private');
+
+	let thread = $derived(buildThread(current.opinions, { bridged }));
+	let latest = $derived(thread.proposals.at(-1) ?? null);
+	let earlier = $derived(thread.proposals.slice(0, -1).reverse());
+	let me = $derived(
+		thread.people.find((p) => p.present && !!data.user.id && p.externalId === data.user.id) ?? null
+	);
+
+	let answers = $derived(latest ? answersTo(latest, thread.people) : new Map());
+	let next = $derived(nextStep({ thread, me }));
+	let answered = $derived(thread.people.filter((p) => p.details).length);
+	/** Enough was said to look for an agreement, even if not everyone answered yet. */
+	let canPropose = $derived(perms.propose && !!me && thread.people.length >= 2 && answered >= 2);
+
+	/** Positions with clauses: the sides of a bridged proposal, or an older discussion. */
+	let matrixPositions = $derived(
+		current.opinions.filter((o) => clauses.some((c) => c.positionId === o.id))
+	);
+
+	async function refresh() {
+		const fresh = await loadState(data.id, inviteToken);
+		if (fresh) discussion = fresh;
+	}
+
+	/** The other side answers while this tab waits in the background. */
+	function onvisibilitychange() {
+		if (document.visibilityState === 'visible' && !busy && !form) refresh().catch(() => {});
+	}
+
+	const saving = new Saving(() => refresh());
+	let busy = $derived(saving.busy);
+	const save = (action: () => Promise<unknown>, failure: string) => saving.run(action, failure);
+
+	/* ── Opinions and answers ── */
+
+	/** The open form: a first opinion, new answers, or taking over an opinion. */
+	let form = $state<{ mode: 'new' } | { mode: 'edit' | 'claim'; person: Person } | null>(null);
+
+	async function submitOpinion(input: OpinionSubmit) {
+		if (!form) return;
+		const target = form;
+		const ok = await save(
+			() =>
+				createPosition({
+					negotiationId: data.id,
+					heading: input.heading,
+					description: '',
+					location: 50,
+					order: current.opinions.length + 1,
+					kind: 'opinion',
+					relativePlacement: {},
+					inviteToken,
+					aiMeta:
+						target.mode === 'new'
+							? { type: 'opinion', details: input.details }
+							: { type: 'details', for: target.person.opinionId, details: input.details }
+				}),
+			t('discussion.submitError')
+		);
+		if (ok) form = null;
+	}
+
+	let myVote = $derived(voterName(data.user));
+	function supported(person: Person): boolean {
+		const opinion = current.opinions.find((o) => o.id === person.opinionId);
+		return !!myVote && (opinion?.voters ?? []).includes(myVote);
+	}
+
+	function support(person: Person) {
+		return save(
+			() => supportPosition(person.opinionId).then(() => true),
+			t('discussion.submitError')
+		);
+	}
+
+	/* ── Proposals ── */
+
+	let proposing = $state(false);
+	let writing = $state(false);
+
+	async function propose() {
+		if (proposing) return;
+		proposing = true;
+		saving.error = null;
+		const outcome = await requestAgreement({
+			topic,
+			description: meta.description,
+			people: thread.people,
+			clauses,
+			terms: bridged ? issues : undefined,
+			previous: latest && latest.missing.length > 0 ? latest : undefined,
+			lang: $locale ?? undefined
+		});
+		if (outcome.ok) {
+			const { heading, agreement, terms } = outcome.result;
+			await save(
+				() =>
+					saveProposal({
+						negotiationId: data.id,
+						order: current.opinions.length + 1,
+						heading,
+						agreement,
+						terms,
+						issues,
+						inviteToken
+					}),
+				t('thread.proposal.saveError')
+			);
+		} else {
+			saving.error = t(
+				outcome.reason === 'rate_limited' ? 'thread.proposal.aiBusy' : 'thread.proposal.aiOff'
+			);
 		}
-	];
+		proposing = false;
+	}
 
-	// Server data is the source; local edits overlay it and reset on navigation.
-	let base = $derived(data.loaded ?? { meta: { topic: SEED_TOPIC }, opinions: SEED_OPINIONS });
-	let localOpinions = $state<Opinion[] | null>(null);
-	let opinions = $derived(localOpinions ?? base.opinions);
-	let topic = $derived(base.meta.topic);
-	let meta = $derived(data.loaded?.meta ?? null);
-	let shareable = $derived(!!meta?.shareToken && meta.visibility !== 'private');
-	let showShare = $state(false);
-	let voted = new SvelteSet<string>();
+	async function proposeByHand(heading: string, lines: string) {
+		const agreement = agreementFromLines(lines);
+		if (!agreement) return;
+		const ok = await save(
+			() =>
+				saveProposal({
+					negotiationId: data.id,
+					order: current.opinions.length + 1,
+					heading,
+					agreement,
+					manual: true,
+					inviteToken
+				}),
+			t('thread.proposal.saveError')
+		);
+		if (ok) writing = false;
+	}
 
-	// Structured arguments (pros & cons) per opinion
-	let openId = $state<string | null>(null);
+	function sayYes() {
+		const id = latest?.id;
+		if (id) save(() => supportPosition(id).then(() => true), t('thread.answers.error'));
+	}
+
+	function sayMissing(text: string): Promise<boolean> {
+		const proposalId = latest?.id;
+		if (!proposalId) return Promise.resolve(false);
+		return save(
+			() =>
+				createPosition({
+					negotiationId: data.id,
+					heading: text.slice(0, 200),
+					description: '',
+					location: 50,
+					order: current.opinions.length + 1,
+					kind: 'opinion',
+					relativePlacement: {},
+					inviteToken,
+					aiMeta: { type: 'missing', for: proposalId, text }
+				}),
+			t('thread.answers.error')
+		);
+	}
+
+	/* ── Arguments on an opinion ──
+	 * With an account only: the main server's token for agreement signers has no
+	 * right to read or write arguments. */
+
+	let argumentsOf = $state<Person | null>(null);
 	let args = $state<Argument[]>([]);
 	let argsLoading = $state(false);
-	let argVoted = new SvelteSet<string>();
-	let demoArgs = $state<Record<string, Argument[]>>({});
-	let openOpinion = $derived(opinions.find((o) => o.id === openId) ?? null);
 
-	// Clauses & issues (clause-level decomposition)
-	let issues = $state<Issue[]>([]);
-	let clauses = $state<Clause[]>([]);
+	const loadArgs = (positionId: string) =>
+		listArguments({ negotiationId: data.id, positionId, inviteToken });
+
+	async function openArguments(person: Person) {
+		argumentsOf = person;
+		argsLoading = true;
+		args = await loadArgs(person.opinionId).catch(() => []);
+		argsLoading = false;
+	}
+
+	/** Resolves false when the argument was not saved, so the panel keeps the draft. */
+	async function addArgument(stance: Stance, body: string): Promise<boolean> {
+		const positionId = argumentsOf?.opinionId;
+		if (!positionId) return false;
+		const id = await createArgument({
+			negotiationId: data.id,
+			positionId,
+			stance,
+			body,
+			inviteToken
+		}).catch(() => null);
+		if (!id) return false;
+		args = await loadArgs(positionId).catch(() => args);
+		return true;
+	}
+
+	async function voteArgument(id: string) {
+		const positionId = argumentsOf?.opinionId;
+		await supportArgument(id).catch(() => {});
+		if (positionId) args = await loadArgs(positionId).catch(() => args);
+	}
+
+	/* ── Clauses of a position (bridged or older discussions) ── */
+
 	let clausesOpenId = $state<string | null>(null);
-	let clausesLoading = $state(false);
-	let fillingIssueId = $state<string | null>(null);
-	let clausesOpinion = $derived(opinions.find((o) => o.id === clausesOpenId) ?? null);
+	let clausesOpinion = $derived(current.opinions.find((o) => o.id === clausesOpenId) ?? null);
 	let openClauses = $derived(clauses.filter((c) => c.positionId === clausesOpenId));
+	let canEditClauses = $derived(perms.editOwn && isAuthor(clausesOpinion, data.user));
+	let fillingIssueId = $state<string | null>(null);
 	let savingClauseId = $state<string | null>(null);
-	let canEditClauses = $derived(live && perms.editOwn && isAuthor(clausesOpinion, data.user));
-
-	// Overview: spectrum (default) vs issue matrix
-	let view = $state<'spectrum' | 'matrix'>('spectrum');
-
-	// Middle-ground synthesis
-	let synthDraft = $state<SynthesisDraft | null>(null);
-	let synthBusy = $state(false);
-	let synthSaving = $state(false);
-	let synthError = $state<string | null>(null);
-	let canSynthesize = $derived(live && perms.propose && issues.length > 0 && opinions.length >= 2);
-
-	async function loadClauseData() {
-		if (!live) return;
-		try {
-			const [nextIssues, nextClauses] = await Promise.all([
-				listIssues(data.id),
-				listClauses(data.id)
-			]);
-			issues = nextIssues;
-			clauses = nextClauses;
-		} catch {
-			issues = [];
-			clauses = [];
-		}
-	}
-
-	$effect(() => {
-		const _id = data.id; // track navigation to reset the local overlay
-		localOpinions = null;
-		voted.clear();
-		openId = null;
-		clausesOpenId = null;
-		issues = [];
-		clauses = [];
-		synthDraft = null;
-		synthError = null;
-		loadClauseData();
-	});
-
-	// Add-opinion flow
-	let pending = $state<InsertMode | null>(null);
-	let fraction = $state(50);
-	let aiNote = $state<string | null>(null);
-	let aiBusy = $state(false);
-	let submitting = $state(false);
-	let submitError = $state<string | null>(null);
-	let submitNotice = $state<string | null>(null);
-
-	let resolvedInsert = $derived<InsertMode | null>(
-		pending && pending.mode === 'between' ? { ...pending, fraction: fraction / 100 } : pending
-	);
-	let previewLocation = $derived(resolvedInsert ? insertLocation(opinions, resolvedInsert) : null);
-
-	function openForm(mode: InsertMode) {
-		pending = mode;
-		fraction = 50;
-		aiNote = null;
-		submitError = null;
-	}
-
-	function closeForm() {
-		if (submitting) return;
-		pending = null;
-	}
-
-	async function refresh(): Promise<Opinion[] | null> {
-		const fresh = inviteToken
-			? await loadDiscussionByToken(inviteToken)
-			: await loadDiscussion(data.id);
-		if (fresh) localOpinions = fresh.opinions;
-		await loadClauseData();
-		return fresh?.opinions ?? null;
-	}
-
-	function openClausesPanel(id: string) {
-		clausesOpenId = id;
-		if (live && clauses.length === 0 && issues.length === 0) {
-			clausesLoading = true;
-			loadClauseData().finally(() => (clausesLoading = false));
-		}
-	}
-
-	function closeClausesPanel() {
-		clausesOpenId = null;
-	}
 
 	async function fillGapClause(issue: Issue) {
-		if (!live || !clausesOpinion || fillingIssueId) return;
+		if (!clausesOpinion || fillingIssueId) return;
 		fillingIssueId = issue.id;
-		try {
-			await fillGap({
-				negotiationId: data.id,
-				positionId: clausesOpinion.id,
-				topic,
-				opinion: { heading: clausesOpinion.heading, description: clausesOpinion.description },
-				issue,
-				existingClauses: openClauses
-			});
-			await refresh();
-		} catch {
-			/* leave the panel open; the gap simply stays */
-		} finally {
-			fillingIssueId = null;
-		}
+		await fillGap({
+			negotiationId: data.id,
+			positionId: clausesOpinion.id,
+			topic,
+			opinion: { heading: clausesOpinion.heading, description: clausesOpinion.description },
+			issue,
+			existingClauses: openClauses
+		}).catch(() => null);
+		await refresh().catch(() => {});
+		fillingIssueId = null;
 	}
 
-	async function proposeSynthesis() {
-		if (!canSynthesize || synthBusy) return;
-		synthBusy = true;
-		synthError = null;
-		try {
-			const draft = await requestSynthesis({ topic, issues, clauses });
-			if (draft) {
-				synthDraft = draft;
-			} else {
-				synthError = t('discussion.synthErrorAI');
-			}
-		} catch {
-			synthError = t('discussion.synthError');
-		} finally {
-			synthBusy = false;
-		}
-	}
-
-	async function confirmSynthesis() {
-		if (!synthDraft || synthSaving) return;
-		synthSaving = true;
-		try {
-			await persistSynthesis({
-				negotiationId: data.id,
-				order: opinions.length + 1,
-				draft: synthDraft,
-				existingIssues: issues,
-				inviteToken
-			});
-			synthDraft = null;
-			await refresh();
-		} catch {
-			synthError = t('discussion.synthSaveError');
-		} finally {
-			synthSaving = false;
-		}
-	}
-
-	async function rederivePosition(positionId: string) {
-		const own = clauses.filter((c) => c.positionId === positionId);
-		const loc = locationFromClauses(own);
-		if (loc !== null) await updatePositionLocation(positionId, Math.round(loc)).catch(() => {});
-	}
-
-	async function updateClauseHandler(
-		clauseId: string,
-		draft: { body: string; stanceValue: number }
+	async function changeClause(
+		id: string,
+		change: { body?: string; stanceValue?: number; confirmedByAuthor?: boolean }
 	) {
 		if (savingClauseId) return;
-		savingClauseId = clauseId;
-		const positionId = clauses.find((c) => c.id === clauseId)?.positionId ?? null;
-		try {
-			await updateClause({ id: clauseId, body: draft.body, stanceValue: draft.stanceValue });
-			await loadClauseData();
-			if (positionId) await rederivePosition(positionId);
-			await refresh();
-		} catch {
-			/* keep the panel open */
-		} finally {
-			savingClauseId = null;
-		}
-	}
-
-	async function confirmClauseHandler(clauseId: string) {
-		if (savingClauseId) return;
-		savingClauseId = clauseId;
-		try {
-			await updateClause({ id: clauseId, confirmedByAuthor: true });
-			await loadClauseData();
-		} catch {
-			/* keep the panel open */
-		} finally {
-			savingClauseId = null;
-		}
+		savingClauseId = id;
+		await updateClause({ id, ...change }).catch(() => {});
+		await refresh().catch(() => {});
+		savingClauseId = null;
 	}
 
 	async function addManualClause(issue: Issue, draft: { body: string; stanceValue: number }) {
 		if (!clausesOpinion) return;
-		const positionId = clausesOpinion.id;
-		try {
-			await createClause({
-				negotiationId: data.id,
-				positionId,
-				issueId: issue.id,
-				body: draft.body,
-				stanceValue: draft.stanceValue,
-				origin: 'human'
-			});
-			await loadClauseData();
-			await rederivePosition(positionId);
-			await refresh();
-		} catch {
-			/* keep the panel open */
-		}
+		await createClause({
+			negotiationId: data.id,
+			positionId: clausesOpinion.id,
+			issueId: issue.id,
+			...draft,
+			origin: 'human'
+		}).catch(() => null);
+		await refresh().catch(() => {});
 	}
 
-	async function addClauseHandler(draft: {
+	async function addClause(draft: {
 		issueTitle: string;
 		body: string;
 		stanceValue: number;
 	}): Promise<boolean> {
 		if (!clausesOpinion) return false;
-		const positionId = clausesOpinion.id;
-		try {
-			const existingIssues = await listIssues(data.id).catch(() => issues);
-			const saved = await attachClauses({
-				negotiationId: data.id,
-				positionId,
-				drafts: [{ ...draft, issueId: null, origin: 'human' }],
-				existingIssues,
-				confirm: true
-			});
-			if (saved.length === 0) return false;
-			await loadClauseData();
-			await rederivePosition(positionId);
-			await refresh();
-			return true;
-		} catch {
-			return false;
-		}
+		const saved = await attachClauses({
+			negotiationId: data.id,
+			positionId: clausesOpinion.id,
+			drafts: [{ ...draft, issueId: null, origin: 'human' }],
+			existingIssues: issues,
+			confirm: true
+		}).catch(() => []);
+		await refresh().catch(() => {});
+		return saved.length > 0;
 	}
 
-	async function submit(input: OpinionSubmit) {
-		if (!resolvedInsert || submitting) return;
-		const location = insertLocation(opinions, resolvedInsert);
-		const relativePlacement =
-			resolvedInsert.mode === 'between'
-				? { mode: 'between', fraction: resolvedInsert.fraction ?? 0.5 }
-				: { mode: resolvedInsert.mode };
+	/** The next step already shows the invite link. */
+	let linkShown = $derived(['invite', 'await-details', 'await-answers'].includes(next.step));
 
-		if (!live) {
-			submitDemo(input, location);
-			return;
-		}
-
-		submitting = true;
-		submitError = null;
-		try {
-			const posId = await createPosition({
-				negotiationId: data.id,
-				heading: input.heading,
-				description: input.description,
-				location,
-				order: opinions.length + 1,
-				kind: 'proposed_solution',
-				relativePlacement,
-				selfPlacement: Math.round(location),
-				inviteToken
-			});
-			if (!posId) {
-				submitError = t('discussion.submitError');
-				return;
-			}
-
-			let failedClauses = 0;
-			if (input.clauses.length > 0) {
-				// Fresh issue list, so a title another participant just added is reused.
-				const existingIssues = await listIssues(data.id).catch(() => issues);
-				const saved = await attachClauses({
-					negotiationId: data.id,
-					positionId: posId,
-					drafts: input.clauses,
-					existingIssues,
-					confirm: true
-				});
-				failedClauses = input.clauses.length - saved.length;
-				const derived = locationFromClauses(saved);
-				if (derived !== null) {
-					await updatePositionLocation(posId, Math.round(derived)).catch(() => {});
-				}
-			}
-
-			const fresh = await refresh();
-			if (!fresh?.some((o) => o.id === posId)) {
-				submitError = t('opinionForm.notVisible');
-				return;
-			}
-
-			submitting = false;
-			closeForm();
-			if (failedClauses > 0) {
-				submitNotice = t('opinionForm.clausesPartial', { n: failedClauses });
-			}
-			if (input.clauses.length === 0) {
-				// Nothing written by hand — let the AI break it down in the background.
-				decomposeAndPersist({
-					negotiationId: data.id,
-					positionId: posId,
-					topic,
-					opinion: {
-						heading: input.heading,
-						description: input.description,
-						selfPlacement: Math.round(location)
-					}
-				})
-					.then(() => refresh())
-					.catch(() => {});
-			}
-		} catch {
-			submitError = t('discussion.submitError');
-		} finally {
-			submitting = false;
-		}
-	}
-
-	/** Demo mode (no backend): keep the opinion and its clauses in memory. */
-	function submitDemo(input: OpinionSubmit, location: number) {
-		const id = crypto.randomUUID();
-		const nextIssues = [...issues];
-		const newClauses: Clause[] = [];
-		for (const draft of input.clauses) {
-			const title = draft.issueTitle.trim();
-			let issue = title
-				? nextIssues.find((i) => i.title.trim().toLowerCase() === title.toLowerCase())
-				: undefined;
-			if (!issue && title) {
-				issue = { id: crypto.randomUUID(), title, order: nextIssues.length, origin: draft.origin };
-				nextIssues.push(issue);
-			}
-			newClauses.push({
-				id: crypto.randomUUID(),
-				positionId: id,
-				issueId: issue?.id ?? null,
-				body: draft.body,
-				stanceValue: draft.stanceValue,
-				origin: draft.origin,
-				confirmedByAuthor: true
-			});
-		}
-		issues = nextIssues;
-		clauses = [...clauses, ...newClauses];
-		localOpinions = [
-			...opinions,
-			{
-				id,
-				heading: input.heading,
-				description: input.description,
-				location: locationFromClauses(newClauses) ?? location,
-				votes: 0,
-				color: colorFor(opinions.length),
-				isAnchor: false,
-				pole: 'none',
-				kind: 'proposed_solution',
-				selfPlacement: Math.round(location)
-			}
-		];
-		closeForm();
-	}
-
-	function support(id: string) {
-		if (voted.has(id)) return;
-		voted.add(id);
-		localOpinions = opinions.map((o) => (o.id === id ? { ...o, votes: o.votes + 1 } : o));
-		if (live) {
-			supportPosition(id)
-				.then(refresh)
-				.catch(() => {});
-		}
-	}
-
-	async function openPanel(id: string) {
-		openId = id;
-		if (live) {
-			argsLoading = true;
-			try {
-				args = await listArguments(id);
-			} catch {
-				args = [];
-			} finally {
-				argsLoading = false;
-			}
-		} else {
-			args = demoArgs[id] ?? [];
-		}
-	}
-
-	function closePanel() {
-		openId = null;
-	}
-
-	/** Resolves false when the argument was not saved, so the panel keeps the draft. */
-	async function createArg(stance: Stance, body: string): Promise<boolean> {
-		if (!openId) return false;
-		if (live) {
-			const positionId = openId;
-			const id = await createArgument({ negotiationId: data.id, positionId, stance, body }).catch(
-				() => null
-			);
-			if (!id) return false;
-			args = await listArguments(positionId).catch(() => args);
-		} else {
-			const next = [
-				...(demoArgs[openId] ?? []),
-				{ id: crypto.randomUUID(), body, stance, votes: 0 }
-			];
-			demoArgs = { ...demoArgs, [openId]: next };
-			args = next;
-		}
-		return true;
-	}
-
-	function supportArg(id: string) {
-		if (argVoted.has(id)) return;
-		argVoted.add(id);
-		args = args.map((a) => (a.id === id ? { ...a, votes: a.votes + 1 } : a));
-		if (live) {
-			supportArgument(id)
-				.then(async () => {
-					if (openId) args = await listArguments(openId);
-				})
-				.catch(() => {});
-		} else if (openId) {
-			demoArgs = { ...demoArgs, [openId]: args };
-		}
-	}
-
-	async function askAi({ heading, description }: { heading: string; description: string }) {
-		if (!resolvedInsert || !heading.trim()) return;
-		aiBusy = true;
-		aiNote = null;
-		try {
-			const res = await fetch('/api/analyze', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					topic,
-					heading,
-					description,
-					chosenLocation: previewLocation,
-					neighbors: sortByLocation(opinions).map((o) => ({
-						heading: o.heading,
-						location: o.location
-					}))
-				})
-			});
-			const out = await res.json();
-			aiNote = out.available
-				? (out.data?.comment ?? out.data?.rationale ?? t('discussion.aiNoComment'))
-				: t('discussion.synthErrorAI');
-		} catch {
-			aiNote = t('discussion.aiError');
-		} finally {
-			aiBusy = false;
-		}
-	}
+	let agreementPage = $derived(
+		resolve('/negotiation/[id]/agreement', { id: data.id }) +
+			(meta.shareToken ? `?token=${encodeURIComponent(meta.shareToken)}` : '')
+	);
+	const primary =
+		'mt-4 inline-block rounded-full bg-violet-600 px-6 py-3 font-semibold text-white hover:bg-violet-500 disabled:opacity-50';
 </script>
 
 <svelte:head><title>{$_('discussion.pageTitle', { values: { topic } })}</title></svelte:head>
+<svelte:document {onvisibilitychange} />
+
+{#snippet proposeButton(label: string)}
+	<button type="button" class={primary} onclick={propose} disabled={proposing || busy}>
+		{proposing ? $_('thread.proposal.working') : label}
+	</button>
+{/snippet}
 
 <main class="min-h-screen bg-[#09090f] px-4 py-8 text-white">
-	<div class="mx-auto max-w-3xl">
-		<p class="text-sm text-white/40">
-			{$_('discussion.discussionId', { values: { id: data.id } })}
-		</p>
-		<h1 class="mt-1 text-2xl font-bold text-white">{topic}</h1>
-		<p class="mt-2 text-sm text-white/60">{$_('discussion.introText')}</p>
+	<div class="mx-auto max-w-3xl space-y-8">
+		<header>
+			<h1 class="text-3xl font-bold" dir="auto">{topic}</h1>
+			{#if meta.description}<p class="mt-2 text-white/80" dir="auto">{meta.description}</p>{/if}
+			<p class="mt-2 text-white/60">{isOpen ? $_('open.intro') : $_('thread.intro')}</p>
+		</header>
 
-		{#if shareable && meta}
-			<div class="mt-3">
-				<button
-					type="button"
-					onclick={() => (showShare = !showShare)}
-					class="rounded-lg border border-white/20 px-3 py-1.5 text-sm text-white/80 hover:bg-white/10"
-				>
-					{$_('discussion.shareDiscussion')}
-				</button>
-				{#if showShare}
-					<div class="mt-3">
-						<ShareButtons
-							siteTitle="Consensus"
-							siteUrl={page.url.origin}
-							slug={`negotiation/${data.id}?token=${meta.shareToken}`}
-							title={topic}
-							desc={meta.description || topic}
-							lang="he"
-						/>
-					</div>
-				{/if}
-			</div>
-		{/if}
-
-		{#if submitNotice}
-			<div
-				class="mt-3 flex items-start justify-between gap-3 rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-100"
+		{#if isOpen}
+			<OpenDiscussion discussion={current} user={data.user} {inviteToken} {refresh} />
+		{:else}
+			<!-- One thing to do next. -->
+			<section
+				class="rounded-3xl border border-violet-400/40 bg-violet-500/10 p-5 sm:p-6"
+				aria-live="polite"
 			>
-				<span>{submitNotice}</span>
-				<button type="button" class="text-amber-200/70" onclick={() => (submitNotice = null)}
-					>✕</button
-				>
-			</div>
+				<h2 class="text-sm font-semibold text-violet-200">{$_('thread.next.title')}</h2>
+				{#if next.step === 'join' && data.user.type === 'guest'}
+					<p class="mt-1 text-lg">{$_('thread.next.joinGuest')}</p>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- other sites of the network -->
+					<a class={primary} href={agreementHref(page.url.href, $locale)}
+						>{$_('auth.joinAgreement')}</a
+					>
+					<a class="ms-4 underline" href={loginHref(page.url.href)}>{$_('auth.login')}</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				{:else if next.step === 'join'}
+					<p class="mt-1 text-lg">{$_('thread.next.join')}</p>
+					<button type="button" class={primary} onclick={() => (form = { mode: 'new' })}>
+						{$_('thread.next.joinAction')}
+					</button>
+				{:else if next.step === 'answer' && me}
+					{@const person = me}
+					<p class="mt-1 text-lg">{$_('thread.next.answer')}</p>
+					<button type="button" class={primary} onclick={() => (form = { mode: 'edit', person })}>
+						{$_('thread.answerNow')}
+					</button>
+				{:else if next.step === 'invite' || next.step === 'await-details'}
+					<p class="mt-1 text-lg">
+						{next.step === 'invite'
+							? $_('thread.next.invite')
+							: $_('thread.next.awaitDetails', { values: { who: next.who.join(', ') } })}
+					</p>
+					{#if meta.shareToken}
+						<InviteLink id={data.id} token={meta.shareToken} {topic} />
+					{/if}
+					{#if canPropose}{@render proposeButton($_('thread.next.proposeAnyway'))}{/if}
+				{:else if next.step === 'propose'}
+					<p class="mt-1 text-lg">{$_('thread.next.propose')}</p>
+					{@render proposeButton($_('thread.next.proposeAction'))}
+				{:else if next.step === 'respond'}
+					<p class="mt-1 text-lg">{$_('thread.next.respond')}</p>
+					<a class={primary} href="#proposal">{$_('thread.next.respondAction')}</a>
+					{#if latest && latest.missing.length > 0}
+						<!-- Someone else already said what it lacks: no need to answer it first. -->
+						<p class="mt-5 text-white/80">{$_('thread.next.repair')}</p>
+						{@render proposeButton($_('thread.next.repairAction'))}
+					{/if}
+				{:else if next.step === 'repair'}
+					<p class="mt-1 text-lg">{$_('thread.next.repair')}</p>
+					{@render proposeButton($_('thread.next.repairAction'))}
+				{:else if next.step === 'await-answers'}
+					<p class="mt-1 text-lg">
+						{$_('thread.next.awaitAnswers', { values: { who: next.who.join(', ') } })}
+					</p>
+					{#if meta.shareToken}
+						<InviteLink id={data.id} token={meta.shareToken} {topic} />
+					{/if}
+				{:else if next.step === 'done'}
+					<p class="mt-1 text-lg">{$_('thread.next.done')}</p>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
+					<a class={primary} href={agreementPage}>{$_('thread.next.doneAction')}</a>
+				{/if}
+
+				{#if canPropose && next.step !== 'done'}
+					{#if writing}
+						<ManualProposal {busy} onsubmit={proposeByHand} oncancel={() => (writing = false)} />
+					{:else}
+						<p class="mt-4 text-sm">
+							<button
+								type="button"
+								class="text-white/70 underline underline-offset-4 hover:text-white"
+								onclick={() => (writing = true)}>{$_('thread.manual.open')}</button
+							>
+						</p>
+					{/if}
+				{/if}
+				{#if saving.error}<p class="mt-3 text-rose-300" role="alert">{saving.error}</p>{/if}
+			</section>
+
+			{#if meta.sourceMeta && meta.sourceId}
+				<BridgeBar
+					negotiationId={data.id}
+					sourceMeta={meta.sourceMeta}
+					sourceType={meta.sourceType ?? ''}
+					sourceId={meta.sourceId}
+					{issues}
+					{clauses}
+					opinions={current.opinions}
+					canFinalize={data.user.type === 'registered'}
+				/>
+			{/if}
+
+			{#if latest}
+				<ProposalCard
+					proposal={latest}
+					people={thread.people}
+					{answers}
+					mine={me ? (answers.get(me.opinionId) ?? null) : null}
+					{busy}
+					onyes={sayYes}
+					onmissing={sayMissing}
+				/>
+			{/if}
+
+			{#if thread.people.length > 0}
+				<section aria-labelledby="people-title">
+					<h2 id="people-title" class="text-xl font-bold">{$_('thread.peopleTitle')}</h2>
+					<div class="mt-4 grid gap-4 {thread.people.length > 1 ? 'sm:grid-cols-2' : ''}">
+						{#each thread.people as person (person.opinionId)}
+							{@const mine = person === me}
+							<PersonCard
+								{person}
+								{mine}
+								canSupport={perms.vote && !mine}
+								supported={supported(person)}
+								canClaim={perms.propose && !person.present && !me}
+								onedit={() => (form = { mode: 'edit', person })}
+								onclaim={() => (form = { mode: 'claim', person })}
+								onsupport={() => support(person)}
+								onarguments={data.user.type === 'registered'
+									? () => openArguments(person)
+									: undefined}
+							/>
+						{/each}
+					</div>
+				</section>
+			{/if}
+
+			{#if earlier.length > 0}
+				<section class="space-y-3">
+					{#each earlier as p (p.id)}
+						<details class="rounded-2xl border border-white/10 p-4">
+							<summary class="cursor-pointer text-white/75">
+								{$_('thread.proposal.eyebrow', { values: { round: p.round } })} · {p.heading}
+							</summary>
+							<AgreementView agreement={p.agreement} people={thread.people} />
+						</details>
+					{/each}
+				</section>
+			{/if}
 		{/if}
 
-		{#if !live}
-			<div class="mt-3 rounded-lg border border-white/15 bg-white/5 p-3 text-sm text-white/50">
-				{$_('discussion.demoMode')}
-			</div>
+		{#if matrixPositions.length > 0}
+			<details class="rounded-2xl border border-white/10 p-4" open={bridged}>
+				<summary class="cursor-pointer font-semibold">{$_('thread.aspects')}</summary>
+				<div class="mt-4">
+					<IssueMatrix
+						{issues}
+						{clauses}
+						opinions={matrixPositions}
+						onselect={(id) => (clausesOpenId = id)}
+					/>
+				</div>
+			</details>
 		{/if}
 
-		{#if meta?.sourceMeta && meta.sourceId}
-			<BridgeBar
-				negotiationId={data.id}
-				sourceMeta={meta.sourceMeta}
-				sourceType={meta.sourceType ?? ''}
-				sourceId={meta.sourceId}
-				{issues}
-				{clauses}
-				{opinions}
-				canFinalize={live && data.user.type === 'registered'}
-			/>
+		{#if !isOpen && meta.shareToken && me && !linkShown}
+			<details class="text-white/75">
+				<summary class="cursor-pointer">{$_('thread.invite.more')}</summary>
+				<InviteLink id={data.id} token={meta.shareToken} {topic} />
+			</details>
 		{/if}
 
 		{#if data.user.type === 'charter'}
-			<div
-				class="mt-3 rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-100"
-			>
+			<p class="text-sm text-white/60">
 				{$_('discussion.charterNote')}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the main site -->
 				<a class="underline" href={upgradeHref()}>{$_('discussion.createAccount')}</a>.
-			</div>
-		{:else if data.user.type === 'guest'}
-			<div class="mt-3 rounded-lg border border-white/15 bg-white/5 p-3 text-sm text-white/60">
-				{$_('discussion.viewOnly')}
-				<div class="mt-2 flex flex-wrap gap-3">
-					<a
-						class="font-semibold text-violet-200 underline"
-						href={agreementHref(page.url.href, $locale)}>{$_('auth.joinAgreement')}</a
-					>
-					<a class="underline" href={loginHref(page.url.href)}>{$_('auth.login')}</a>
-				</div>
-			</div>
+			</p>
 		{/if}
 	</div>
-
-	{#if issues.length > 0}
-		<div class="mx-auto mt-6 max-w-3xl space-y-3">
-			<IssueHealth {issues} {clauses} />
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<div class="inline-flex rounded-full border border-white/10 bg-white/5 p-1 text-sm">
-					<button
-						type="button"
-						onclick={() => (view = 'spectrum')}
-						class="rounded-full px-4 py-1.5 font-medium transition {view === 'spectrum'
-							? 'bg-white/15 text-white shadow-sm'
-							: 'text-white/55 hover:text-white/85'}"
-					>
-						{$_('discussion.spectrum')}
-					</button>
-					<button
-						type="button"
-						onclick={() => (view = 'matrix')}
-						class="rounded-full px-4 py-1.5 font-medium transition {view === 'matrix'
-							? 'bg-white/15 text-white shadow-sm'
-							: 'text-white/55 hover:text-white/85'}"
-					>
-						{$_('discussion.matrix')}
-					</button>
-				</div>
-				{#if canSynthesize}
-					<div class="flex items-center gap-3">
-						<button
-							type="button"
-							onclick={proposeSynthesis}
-							disabled={synthBusy}
-							class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
-						>
-							{synthBusy ? $_('discussion.synthesizing') : $_('discussion.synthesize')}
-						</button>
-						{#if synthError}
-							<span class="text-xs text-rose-300">{synthError}</span>
-						{/if}
-					</div>
-				{/if}
-			</div>
-		</div>
-	{/if}
-
-	{#if view === 'matrix' && issues.length > 0}
-		<div class="mx-auto mt-6 max-w-3xl">
-			<IssueMatrix {issues} {clauses} {opinions} />
-		</div>
-	{:else}
-		<div class="mt-10">
-			<ConsensusField
-				{opinions}
-				{clauses}
-				canPropose={perms.propose || !live}
-				canVote={perms.vote}
-				oninsert={openForm}
-				onsupport={support}
-				onopen={openPanel}
-				onclauses={openClausesPanel}
-			/>
-		</div>
-	{/if}
 </main>
 
-{#if pending}
+{#if form}
 	<OpinionForm
-		title={pending.mode === 'beyond_top'
-			? $_('discussion.opinionMode.beyond_top')
-			: pending.mode === 'beyond_bottom'
-				? $_('discussion.opinionMode.beyond_bottom')
-				: $_('discussion.opinionMode.between')}
+		title={form.mode === 'new'
+			? $_('thread.next.joinAction')
+			: form.mode === 'claim'
+				? $_('thread.claimTitle')
+				: $_('thread.editDetails')}
 		{topic}
-		{issues}
-		bind:fraction
-		showPlacement={pending.mode === 'between'}
-		busy={submitting}
-		error={submitError}
-		placementNote={aiNote}
-		placementBusy={aiBusy}
-		onaskplacement={askAi}
-		onsubmit={submit}
-		oncancel={closeForm}
+		heading={form.mode === 'new' ? '' : form.person.heading}
+		details={form.mode === 'new' ? null : form.person.details}
+		{busy}
+		error={saving.error}
+		onsubmit={submitOpinion}
+		oncancel={() => (form = null)}
 	/>
 {/if}
 
-{#if openId && openOpinion}
+{#if argumentsOf}
 	<ArgumentsPanel
-		title={openOpinion.heading}
+		title={argumentsOf.heading}
 		{args}
 		loading={argsLoading}
 		canAdd={perms.comment}
 		canVote={perms.vote}
-		oncreate={createArg}
-		onsupport={supportArg}
-		onclose={closePanel}
+		oncreate={addArgument}
+		onsupport={voteArgument}
+		onclose={() => (argumentsOf = null)}
 	/>
 {/if}
 
@@ -755,26 +551,14 @@
 		color={clausesOpinion.color}
 		clauses={openClauses}
 		{issues}
-		selfPlacement={clausesOpinion.selfPlacement}
-		derivedLocation={clausesOpinion.location}
 		canEdit={canEditClauses}
-		loading={clausesLoading}
 		{fillingIssueId}
 		{savingClauseId}
 		onfill={fillGapClause}
 		onaddmanual={addManualClause}
-		onaddclause={addClauseHandler}
-		onupdate={updateClauseHandler}
-		onconfirm={confirmClauseHandler}
-		onclose={closeClausesPanel}
-	/>
-{/if}
-
-{#if synthDraft}
-	<SynthesisPreview
-		draft={synthDraft}
-		saving={synthSaving}
-		onconfirm={confirmSynthesis}
-		onclose={() => (synthDraft = null)}
+		onaddclause={addClause}
+		onupdate={(id, draft) => changeClause(id, draft)}
+		onconfirm={(id) => changeClause(id, { confirmedByAuthor: true })}
+		onclose={() => (clausesOpenId = null)}
 	/>
 {/if}

@@ -158,7 +158,6 @@
 									<p class="mt-1 line-clamp-2 text-sm text-white/60">{d.description}</p>
 								{/if}
 								<div class="mt-2 flex gap-3 text-xs text-white/40">
-									<span>{$_('local.round')} {d.currentRound}/{d.maxRounds}</span>
 									<span>{d.positionsCount} {$_('local.participants')}</span>
 								</div>
 							</a>

@@ -5,8 +5,8 @@
 	import { page } from '$app/state';
 	import { loginHref, upgradeHref } from '$lib/links';
 	import PlacePicker from '$lib/discussion/PlacePicker.svelte';
+	import DetailsFields, { EMPTY_DETAILS } from '$lib/discussion/DetailsFields.svelte';
 	import { createDiscussion, type OpinionInput } from '$lib/discussion/api';
-	import { decomposeAndPersist } from '$lib/discussion/decompose';
 	import { t } from '$lib/i18n';
 	import { _ } from 'svelte-i18n';
 
@@ -17,19 +17,25 @@
 	let topic = $state('');
 	let description = $state('');
 	let ownHeading = $state('');
-	let ownDescription = $state('');
-	let selfPlacement = $state(50);
+	let ownDetails = $state({ ...EMPTY_DETAILS });
 	let showOthers = $state(false);
-	let others = $state<{ heading: string; description: string }[]>([]);
-	let maxRounds = $state(3);
+	let others = $state<{ name: string; heading: string }[]>([]);
 	let visibility = $state<'private' | 'unlisted' | 'local'>('private');
 	let placeIds = $state<string[]>([]);
+
+	const VISIBILITIES = [
+		{ value: 'private', label: 'new.visibilityPrivate' },
+		{ value: 'unlisted', label: 'new.visibilityUnlisted' },
+		{ value: 'local', label: 'new.visibilityLocal' }
+	];
 
 	let places = $state<{ id: string; name: string }[]>([]);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 
-	let valid = $derived(topic.trim() !== '' && ownHeading.trim() !== '');
+	let valid = $derived(
+		topic.trim() !== '' && ownHeading.trim() !== '' && ownDetails.must.trim() !== ''
+	);
 
 	onMount(async () => {
 		try {
@@ -52,7 +58,7 @@
 	});
 
 	function addOther() {
-		others = [...others, { heading: '', description: '' }];
+		others = [...others, { name: '', heading: '' }];
 	}
 
 	function removeOther(index: number) {
@@ -66,12 +72,24 @@
 
 		const ownOpinion: OpinionInput = {
 			heading: ownHeading.trim(),
-			description: ownDescription.trim(),
-			selfPlacement
+			description: '',
+			meta: {
+				type: 'opinion',
+				details: {
+					happens: ownDetails.happens.trim(),
+					must: ownDetails.must.trim(),
+					flexible: ownDetails.flexible.trim()
+				}
+			}
 		};
-		const otherOpinions: OpinionInput[] = others
-			.filter((o) => o.heading.trim() !== '')
-			.map((o) => ({ heading: o.heading.trim(), description: o.description.trim() }));
+		// What others said, written for them until they join and take it over.
+		const otherOpinions: OpinionInput[] = (visibility === 'private' ? others : [])
+			.filter((o) => o.heading.trim() !== '' && o.name.trim() !== '')
+			.map((o) => ({
+				heading: o.heading.trim(),
+				description: '',
+				meta: { type: 'opinion', details: null, onBehalf: o.name.trim() }
+			}));
 
 		try {
 			const result = await createDiscussion({
@@ -80,7 +98,7 @@
 				visibility,
 				isLocal: visibility === 'local',
 				placeIds: visibility === 'local' ? placeIds : [],
-				maxRounds,
+				maxRounds: 3,
 				ownOpinion,
 				otherOpinions
 			});
@@ -88,19 +106,6 @@
 			if (!result) {
 				error = t('new.errorCreate');
 				return;
-			}
-
-			// Decompose each seed opinion into clauses, sequentially so the first
-			// opinion seeds the issue pool and the rest hang on it. Best-effort:
-			// failures leave the discussion intact without clauses.
-			const seeds = [ownOpinion, ...otherOpinions];
-			for (let i = 0; i < result.positionIds.length; i++) {
-				await decomposeAndPersist({
-					negotiationId: result.id,
-					positionId: result.positionIds[i],
-					topic: topic.trim(),
-					opinion: seeds[i]
-				}).catch(() => null);
 			}
 
 			await goto(resolve('/negotiation/[id]', { id: result.id }));
@@ -161,6 +166,7 @@
 					{t('new.topicLabel')}
 					<input
 						bind:value={topic}
+						maxlength="200"
 						class="mt-1 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-base text-white focus:border-violet-400/60 focus:outline-none"
 						placeholder={t('new.topicPlaceholder')}
 					/>
@@ -181,112 +187,84 @@
 
 					<input
 						bind:value={ownHeading}
+						maxlength="200"
 						class="mt-3 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-base text-white focus:border-violet-400/60 focus:outline-none"
 						placeholder={t('new.opinionHeadingPlaceholder')}
 					/>
-					<textarea
-						bind:value={ownDescription}
-						rows="2"
-						class="mt-2 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-base text-white focus:border-violet-400/60 focus:outline-none"
-						placeholder={t('new.opinionDescriptionPlaceholder')}
-					></textarea>
 
-					<div class="mt-4">
-						<label for="self-placement" class="block text-sm text-white/70">
-							{t('new.selfPlacementLabel')}
-						</label>
-						<input
-							id="self-placement"
-							type="range"
-							min="0"
-							max="100"
-							bind:value={selfPlacement}
-							class="mt-2 w-full accent-violet-500"
-						/>
-						<div class="flex justify-between text-xs text-white/40">
-							<span>{t('new.selfPlacementStart')}</span>
-							<span>{t('new.selfPlacementEnd')}</span>
-						</div>
-						<p class="mt-1 text-xs text-white/50">{t('new.selfPlacementHint')}</p>
-					</div>
+					<DetailsFields bind:details={ownDetails} />
 				</section>
 
-				<div class="mt-4">
-					<button
-						type="button"
-						onclick={() => (showOthers = !showOthers)}
-						class="flex w-full items-center justify-between rounded-lg px-1 py-2 text-sm text-white/60 hover:text-white/90"
-						aria-expanded={showOthers}
-					>
-						<span>{t('new.othersToggle')}</span>
-						<span class="text-white/40">{showOthers ? '▲' : '▼'}</span>
-					</button>
-
-					{#if showOthers}
-						<div class="rounded-xl border border-white/10 bg-white/5 p-3">
-							<p class="text-xs text-white/50">{t('new.othersHint')}</p>
-							{#each others as other, i (i)}
-								<div class="mt-3 rounded-lg border border-white/10 bg-white/5 p-3">
-									<div class="flex items-start gap-2">
-										<input
-											bind:value={other.heading}
-											class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-violet-400/60 focus:outline-none"
-											placeholder={t('new.opinionHeadingPlaceholder')}
-										/>
-										<button
-											type="button"
-											onclick={() => removeOther(i)}
-											class="shrink-0 rounded-lg px-2 py-2 text-xs text-white/50 hover:text-rose-300"
-										>
-											{t('new.removeOpinion')}
-										</button>
-									</div>
-									<textarea
-										bind:value={other.description}
-										rows="2"
-										class="mt-2 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-violet-400/60 focus:outline-none"
-										placeholder={t('new.opinionDescriptionPlaceholder')}
-									></textarea>
-								</div>
-							{/each}
-							<button
-								type="button"
-								onclick={addOther}
-								class="mt-3 rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70 hover:bg-white/10"
-							>
-								＋ {t('new.addAnotherOpinion')}
-							</button>
-						</div>
-					{/if}
-				</div>
-
 				<fieldset class="mt-6">
-					<legend class="text-sm text-white/70">{t('new.visibilityLegend')}</legend>
-					<div class="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-						<label class="flex items-center gap-2">
-							<input
-								type="radio"
-								bind:group={visibility}
-								value="private"
-								class="accent-violet-500"
-							/>
-							{t('new.visibilityPrivate')}
-						</label>
-						<label class="flex items-center gap-2">
-							<input
-								type="radio"
-								bind:group={visibility}
-								value="unlisted"
-								class="accent-violet-500"
-							/>
-							{t('new.visibilityUnlisted')}
-						</label>
-						<label class="flex items-center gap-2">
-							<input type="radio" bind:group={visibility} value="local" class="accent-violet-500" />
-							{t('new.visibilityLocal')}
-						</label>
+					<legend class="font-semibold text-white/90">{t('new.visibilityLegend')}</legend>
+					<div class="mt-2 space-y-3">
+						{#each VISIBILITIES as v (v.value)}
+							<label class="flex items-start gap-3">
+								<input
+									type="radio"
+									bind:group={visibility}
+									value={v.value}
+									class="mt-1 accent-violet-500"
+								/>
+								<span>
+									{t(v.label)}
+									<span class="block text-sm text-white/55">{t(`${v.label}Hint`)}</span>
+								</span>
+							</label>
+						{/each}
 					</div>
 				</fieldset>
+
+				{#if visibility === 'private'}
+					<div class="mt-4">
+						<button
+							type="button"
+							onclick={() => (showOthers = !showOthers)}
+							class="flex w-full items-center justify-between rounded-lg px-1 py-2 text-sm text-white/60 hover:text-white/90"
+							aria-expanded={showOthers}
+						>
+							<span>{t('new.othersToggle')}</span>
+							<span class="text-white/40">{showOthers ? '▲' : '▼'}</span>
+						</button>
+
+						{#if showOthers}
+							<div class="rounded-xl border border-white/10 bg-white/5 p-3">
+								<p class="text-xs text-white/50">{t('new.othersHint')}</p>
+								{#each others as other, i (i)}
+									<div class="mt-3 rounded-lg border border-white/10 bg-white/5 p-3">
+										<div class="flex items-start gap-2">
+											<input
+												bind:value={other.name}
+												class="w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-violet-400/60 focus:outline-none"
+												placeholder={t('new.otherName')}
+											/>
+											<button
+												type="button"
+												onclick={() => removeOther(i)}
+												class="shrink-0 rounded-lg px-2 py-2 text-xs text-white/50 hover:text-rose-300"
+											>
+												{t('new.removeOpinion')}
+											</button>
+										</div>
+										<input
+											bind:value={other.heading}
+											maxlength="200"
+											class="mt-2 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-violet-400/60 focus:outline-none"
+											placeholder={t('new.otherHeading')}
+										/>
+									</div>
+								{/each}
+								<button
+									type="button"
+									onclick={addOther}
+									class="mt-3 rounded-lg border border-white/15 px-3 py-1.5 text-sm text-white/70 hover:bg-white/10"
+								>
+									＋ {t('new.addAnotherOpinion')}
+								</button>
+							</div>
+						{/if}
+					</div>
+				{/if}
 
 				{#if visibility === 'local'}
 					<div class="mt-3">
@@ -294,17 +272,6 @@
 						<PlacePicker {places} bind:selected={placeIds} />
 					</div>
 				{/if}
-
-				<label class="mt-4 block text-sm text-white/70">
-					{t('new.maxRoundsLabel')}
-					<input
-						type="number"
-						min="1"
-						max="10"
-						bind:value={maxRounds}
-						class="mt-1 w-24 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-base text-white focus:border-violet-400/60 focus:outline-none"
-					/>
-				</label>
 
 				{#if error}
 					<p

@@ -6,7 +6,8 @@
 
 	import { _ } from 'svelte-i18n';
 	import { locale } from '$lib/i18n';
-	import DiscussionDemo from '$lib/discussion/DiscussionDemo.svelte';
+	import ExampleStory from '$lib/examples/ExampleStory.svelte';
+	import { EXAMPLES } from '$lib/examples/examples';
 
 	let { data } = $props();
 
@@ -15,7 +16,7 @@
 	let menuOpen = $state(false);
 
 	const featureKeys = ['ai', 'rounds', 'rtl', 'realtime', 'disputeMap', 'privacy'];
-	const featureIcons = ['🧠', '🔄', '🌍', '⚡', '🗺️', '🔒'];
+	const featureIcons = ['💬', '🔄', '🌍', '👥', '🗺️', '🔒'];
 
 	const stepKeys = ['s1', 's2', 's3', 's4'];
 
@@ -125,6 +126,7 @@
           <span class="logo-text">Consensus</span>
         </a>
         <div class="nav-links">
+          <a href="/examples">{$_('nav.examples')}</a>
           <a href="/negotiation/local">{$_('nav.map')}</a>
           <a href={AGREEMENT_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.agreement')}</a>
           <a href={MAIN_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.mainSite')}</a>
@@ -149,6 +151,7 @@
       </div>
       {#if menuOpen}
         <div id="home-mobile-menu" class="mobile-menu">
+          <a href="/examples" onclick={() => (menuOpen = false)}>{$_('nav.examples')}</a>
           <a href="/negotiation/local" onclick={() => (menuOpen = false)}>{$_('nav.map')}</a>
           <a href={AGREEMENT_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.agreement')}</a>
           <a href={MAIN_SITE} target="_blank" rel="noopener noreferrer">{$_('nav.mainSite')}</a>
@@ -180,7 +183,7 @@
             <path d="M5 12h14M12 5l7 7-7 7"/>
           </svg>
         </a>
-        <a href="#how-it-works" class="btn-ghost">
+        <a href="#live-demo" class="btn-ghost">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="5 3 19 12 5 21 5 3"/>
           </svg>
@@ -197,29 +200,19 @@
     </div>
 
     <div class="hero-visual">
-      <!-- A simplified sketch, not the product. It links down to the real
-           component so nobody mistakes the mock-up for how the app behaves. -->
+      <!-- The example below in short: what mattered, and what they agreed on. -->
       <a class="consensus-card" href="#live-demo" use:reveal>
         <div class="card-header">
           <div class="topic-dot"></div>
           <span>{$_('home.card.illustration')}</span>
-          <span class="round-badge">{$_('home.card.round')}</span>
         </div>
         <h3>{$_('home.card.topic')}</h3>
-        <div class="consensus-meter">
-          <div class="meter-label">
-            <span>{$_('home.card.meter')}</span>
-            <strong>67%</strong>
-          </div>
-          <div class="meter-track">
-            <div class="meter-fill" style="width: 67%"></div>
-          </div>
-        </div>
         <div class="positions-preview">
           {#each [$_('home.card.pos1'), $_('home.card.pos2'), $_('home.card.pos3')] as pos, i (pos)}
             <div class="pos-chip" style="--delay: {i * 0.1}s">{pos}</div>
           {/each}
         </div>
+        <p class="card-result">✓ {$_('home.card.result')}</p>
         <div class="card-footer">
           <span>{$_('home.card.seeReal')}</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -286,7 +279,8 @@
           <span class="live-dot"></span>
           {$_('home.demo.label')}
         </div>
-        <DiscussionDemo />
+        <ExampleStory example={EXAMPLES[0]} />
+        <a href="/examples" class="btn-ghost demo-more">{$_('home.demo.more')}</a>
       </div>
     </div>
   </section>
@@ -745,16 +739,6 @@
     animation: pulse 2s ease-in-out infinite;
   }
 
-  .round-badge {
-    margin-inline-start: auto;
-    background: #7c3aed22;
-    color: #c4b5fd;
-    padding: 0.2rem 0.7rem;
-    border-radius: 100px;
-    border: 1px solid #7c3aed44;
-    font-size: 0.78rem;
-  }
-
   .consensus-card h3 {
     font-family: 'Frank Ruhl Libre', serif;
     font-size: 1.15rem;
@@ -762,38 +746,6 @@
     color: #f0f0f8;
     margin-bottom: 1.2rem;
     line-height: 1.4;
-  }
-
-  .consensus-meter { margin-bottom: 1.2rem; }
-
-  .meter-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.5rem;
-    font-size: 0.85rem;
-    font-family: 'Sora', sans-serif;
-    color: #8080aa;
-  }
-
-  .meter-label strong { color: #a78bfa; font-size: 1.1rem; }
-
-  .meter-track {
-    height: 8px;
-    background: #ffffff10;
-    border-radius: 100px;
-    overflow: hidden;
-  }
-
-  .meter-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #7c3aed, #4ade80);
-    border-radius: 100px;
-    animation: fillMeter 1.5s ease-out 0.8s both;
-  }
-
-  @keyframes fillMeter {
-    from { width: 0 !important; }
   }
 
   .positions-preview {
@@ -818,6 +770,15 @@
     from { opacity: 0; transform: translateY(6px) scale(0.95); }
     to { opacity: 1; transform: none; }
   }
+
+  .card-result {
+    margin-bottom: 1.2rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: #bbf7d0;
+  }
+
+  .demo-more { margin-top: 2.5rem; }
 
   .card-footer {
     display: flex;

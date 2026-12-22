@@ -58,11 +58,9 @@
             <th class="mx-rowh">{issue.title}</th>
             {#each cols as o (o.id)}
               {@const c = cellMap.get(o.id + ':' + issue.id)}
-              {@const hue = hueStyle(o.color)}
               <td class="mx-cell">
                 {#if c}
                   <p class="mx-body">{c.body}</p>
-                  <span class="mx-bar"><i style="width:{c.stanceValue}%;background:{hue.base}"></i></span>
                 {:else}
                   <span class="mx-missing">{$_('issueMatrix.missing')}</span>
                 {/if}
@@ -168,20 +166,6 @@
     color: rgba(255, 255, 255, 0.85);
     margin: 0;
   }
-  .mx-bar {
-    display: block;
-    height: 4px;
-    border-radius: 100px;
-    background: rgba(255, 255, 255, 0.10);
-    overflow: hidden;
-    margin-top: 0.45rem;
-  }
-  .mx-bar i {
-    display: block;
-    height: 100%;
-    border-radius: 100px;
-    transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
   .mx-missing {
     display: inline-block;
     font-size: 0.7rem;
@@ -190,9 +174,5 @@
     background: rgba(245, 158, 11, 0.08);
     border-radius: 7px;
     padding: 0.1rem 0.45rem;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .mx-bar i { transition: none; }
   }
 </style>

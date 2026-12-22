@@ -330,7 +330,7 @@
                         class="btn-violet-sm"
                         disabled={!manualBody.trim()}
                         onclick={() => saveManual(issue)}
-                      >{$_('clauses.add')}</button>
+                      >{$_('common.add')}</button>
                     </div>
                   </div>
                 {/if}
@@ -388,7 +388,7 @@
                 class="btn-violet-sm"
                 disabled={!addBody.trim() || addBusy}
                 onclick={saveAdd}
-              >{addBusy ? $_('clauses.addingClause') : $_('clauses.add')}</button>
+              >{addBusy ? $_('clauses.addingClause') : $_('common.add')}</button>
             </div>
           </section>
         {:else}

@@ -33,6 +33,7 @@
 		<div class="footer-links">
 			<div class="footer-col">
 				<h4>{$_('footer.product')}</h4>
+				<a href="/examples">{$_('nav.examples')}</a>
 				<a href="/negotiation/local">{$_('footer.map')}</a>
 				<a href="/negotiation/new">{$_('footer.newDiscussion')}</a>
 			</div>
