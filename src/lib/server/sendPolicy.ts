@@ -64,6 +64,18 @@ export const DISCUSSION_SCOPED: ReadonlySet<string> = new Set([
 export const VOTE_ONLY: ReadonlySet<string> = new Set(['42UpdatePosition', 'UpdateArgument']);
 
 /**
+ * Writes on which the main server itself checks the invite token of a private
+ * discussion, and takes it off before the write. Everything else goes without it.
+ */
+export const TOKEN_CHECKED_UPSTREAM: ReadonlySet<string> = new Set([
+	'41CreatePosition',
+	'CreateIssue',
+	'CreateClause',
+	'CreateArgument',
+	...VOTE_ONLY
+]);
+
+/**
  * Decide whether a visitor may run `queId`, and whether the proxy must use the
  * service token to do so.
  *

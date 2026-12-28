@@ -83,13 +83,13 @@
 	}
 
 	const mark = (needId: string) =>
-		saving.run(() => supportPosition(needId).then(() => true), t('open.error'));
+		saving.run(() => supportPosition(needId, inviteToken).then(() => true), t('open.error'));
 
 	function saveNeeds(choice: { mark: string[]; add: string[] }) {
 		return saving.run(async () => {
 			let saved = 0;
 			for (const id of choice.mark) {
-				await supportPosition(id);
+				await supportPosition(id, inviteToken);
 				saved++;
 			}
 			for (const text of choice.add) if (await add(text, { type: 'need', text })) saved++;
@@ -323,7 +323,10 @@
 								mine={answerOf(clause)}
 								busy={saving.busy}
 								onfits={() =>
-									saving.run(() => supportPosition(clause.id).then(() => true), t('open.error'))}
+									saving.run(
+										() => supportPosition(clause.id, inviteToken).then(() => true),
+										t('open.error')
+									)}
 								onobject={(text) =>
 									saving.run(
 										() => add(text, { type: 'missing', for: clause.id, text }),

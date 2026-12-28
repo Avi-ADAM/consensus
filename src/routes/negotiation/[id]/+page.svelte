@@ -119,7 +119,7 @@
 
 	function support(person: Person) {
 		return save(
-			() => supportPosition(person.opinionId).then(() => true),
+			() => supportPosition(person.opinionId, inviteToken).then(() => true),
 			t('discussion.submitError')
 		);
 	}
@@ -185,7 +185,8 @@
 
 	function sayYes() {
 		const id = latest?.id;
-		if (id) save(() => supportPosition(id).then(() => true), t('thread.answers.error'));
+		if (id)
+			save(() => supportPosition(id, inviteToken).then(() => true), t('thread.answers.error'));
 	}
 
 	function sayMissing(text: string): Promise<boolean> {
@@ -244,7 +245,7 @@
 
 	async function voteArgument(id: string) {
 		const positionId = argumentsOf?.opinionId;
-		await supportArgument(id).catch(() => {});
+		await supportArgument(id, inviteToken).catch(() => {});
 		if (positionId) args = await loadArgs(positionId).catch(() => args);
 	}
 
@@ -266,7 +267,8 @@
 			topic,
 			opinion: { heading: clausesOpinion.heading, description: clausesOpinion.description },
 			issue,
-			existingClauses: openClauses
+			existingClauses: openClauses,
+			inviteToken
 		}).catch(() => null);
 		await refresh().catch(() => {});
 		fillingIssueId = null;
@@ -290,7 +292,8 @@
 			positionId: clausesOpinion.id,
 			issueId: issue.id,
 			...draft,
-			origin: 'human'
+			origin: 'human',
+			inviteToken
 		}).catch(() => null);
 		await refresh().catch(() => {});
 	}
@@ -306,7 +309,8 @@
 			positionId: clausesOpinion.id,
 			drafts: [{ ...draft, issueId: null, origin: 'human' }],
 			existingIssues: issues,
-			confirm: true
+			confirm: true,
+			inviteToken
 		}).catch(() => []);
 		await refresh().catch(() => {});
 		return saved.length > 0;

@@ -133,6 +133,7 @@ export async function fillGap(
 		issue: Issue;
 		/** The opinion's current clauses, so the location can be re-derived. */
 		existingClauses: Clause[];
+		inviteToken?: string;
 	},
 	fetch: FetchLike = globalThis.fetch
 ): Promise<Clause | null> {
@@ -162,7 +163,8 @@ export async function fillGap(
 			issueId: input.issue.id,
 			body,
 			stanceValue,
-			origin: 'ai'
+			origin: 'ai',
+			inviteToken: input.inviteToken
 		},
 		fetch
 	).catch(() => null);

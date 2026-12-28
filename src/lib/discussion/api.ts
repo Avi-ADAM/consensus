@@ -103,7 +103,7 @@ export interface CreateArgumentInput {
 	positionId: string;
 	stance: Stance;
 	body: string;
-	/** See ProposeInput: our server asks agreement signers for it. */
+	/** See ProposeInput: asked for by the main server, and by ours for agreement signers. */
 	inviteToken?: string;
 }
 
@@ -310,11 +310,13 @@ export async function createPosition(
 	return extractPositionId(created);
 }
 
+/** The main server asks for the invite token (see ProposeInput) before a vote too. */
 export async function supportPosition(
 	id: string,
+	inviteToken?: string,
 	fetch: FetchLike = globalThis.fetch
 ): Promise<void> {
-	await sendToSer({ id, support: true }, '42UpdatePosition', 0, 0, false, fetch);
+	await sendToSer({ id, support: true, inviteToken }, '42UpdatePosition', 0, 0, false, fetch);
 }
 
 /** Write back the location derived from an opinion's clauses. */
@@ -388,9 +390,10 @@ export async function createArgument(
 
 export async function supportArgument(
 	id: string,
+	inviteToken?: string,
 	fetch: FetchLike = globalThis.fetch
 ): Promise<void> {
-	await sendToSer({ id, support: true }, 'UpdateArgument', 0, 0, false, fetch);
+	await sendToSer({ id, support: true, inviteToken }, 'UpdateArgument', 0, 0, false, fetch);
 }
 
 /* ── Issues & clauses ──────────────────────────────────────────────────── */

@@ -1,6 +1,11 @@
 import { error, type RequestHandler } from '@sveltejs/kit';
 import { MAIN_APP_URL, PROXY_SHARED_SECRET } from '$env/static/private';
-import { authorizeSend, DISCUSSION_SCOPED, VOTE_ONLY } from '$lib/server/sendPolicy';
+import {
+	authorizeSend,
+	DISCUSSION_SCOPED,
+	TOKEN_CHECKED_UPSTREAM,
+	VOTE_ONLY
+} from '$lib/server/sendPolicy';
 import { mayOpenDiscussion } from '$lib/server/discussionAccess';
 import { redactRead, REDACTED_READS } from '$lib/server/redact';
 
@@ -58,7 +63,9 @@ export const POST: RequestHandler = async ({ request, fetch, locals }) => {
 
 	const sent = body.data?.arg ?? {};
 	const arg: Record<string, unknown> =
-		decision.useService && VOTE_ONLY.has(queId) ? { id: sent.id, support: true } : { ...sent };
+		decision.useService && VOTE_ONLY.has(queId)
+			? { id: sent.id, support: true, inviteToken: sent.inviteToken }
+			: { ...sent };
 	// Author fields are never taken from the client.
 	for (const key of AUTHOR_FIELDS) delete arg[key];
 	if (!decision.useService && AUTHORED_QIDS.has(queId) && locals.user.id) {
@@ -109,8 +116,8 @@ export const POST: RequestHandler = async ({ request, fetch, locals }) => {
 		);
 		if (!allowed) throw error(403, 'This discussion is joined through its invite link');
 	}
-	// Only the main server's own check on a new position reads the token.
-	if (queId !== '41CreatePosition') delete arg.inviteToken;
+	// The main server reads the token on these, for its own check.
+	if (!TOKEN_CHECKED_UPSTREAM.has(queId)) delete arg.inviteToken;
 	// Sent for the check above; the query itself takes a position only.
 	if (queId === 'ListArguments') delete arg.negotiationId;
 
