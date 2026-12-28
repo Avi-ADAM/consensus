@@ -118,7 +118,7 @@ export const POST: RequestHandler = async ({ request, fetch, locals }) => {
 	}
 	// The main server reads the token on these, for its own check.
 	if (!TOKEN_CHECKED_UPSTREAM.has(queId)) delete arg.inviteToken;
-	// Sent for the check above; the query itself takes a position only.
+	// Sent for the check above; the main server finds the discussion from the position.
 	if (queId === 'ListArguments') delete arg.negotiationId;
 
 	const upstream = await forward(queId, arg);

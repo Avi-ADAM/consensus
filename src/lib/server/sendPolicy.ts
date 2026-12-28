@@ -64,14 +64,19 @@ export const DISCUSSION_SCOPED: ReadonlySet<string> = new Set([
 export const VOTE_ONLY: ReadonlySet<string> = new Set(['42UpdatePosition', 'UpdateArgument']);
 
 /**
- * Writes on which the main server itself checks the invite token of a private
- * discussion, and takes it off before the write. Everything else goes without it.
+ * Reads and writes on which the main server itself checks the invite token of a
+ * private discussion, and takes it off before the query runs. For a signer's vote
+ * that is the only check: a vote names no discussion, so ours cannot run on it.
+ * Everything else goes without the token.
  */
 export const TOKEN_CHECKED_UPSTREAM: ReadonlySet<string> = new Set([
 	'41CreatePosition',
 	'CreateIssue',
 	'CreateClause',
 	'CreateArgument',
+	'ListIssues',
+	'ListClauses',
+	'ListArguments',
 	...VOTE_ONLY
 ]);
 
